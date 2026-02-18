@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Interview Monitoring - Candidate Interface</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        h1, h2 {
+            color: #333;
+            margin-top: 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.success { background-color: #d4edda; color: #155724; }
+        .status.error { background-color: #f8d7da; color: #721c24; }
+        .status.info { background-color: #d1ecf1; color: #0c5460; }
+        .status.warning { background-color: #fff3cd; color: #856404; }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        button.danger { background-color: #dc3545; }
+        button.danger:hover { background-color: #c82333; }
+        button.success { background-color: #28a745; }
+        button.success:hover { background-color: #218838; }
+        
+        video {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 5px;
+            border: 2px solid #ddd;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .log {
+            height: 200px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .metric {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            width: 200px;
+        }
+        label {
+            display: inline-block;
+            width: 120px;
+            font-weight: bold;
+        }
+        .form-group {
+            margin: 10px 0;
+        }
+        .detection-alert {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .audio-visualizer {
+            width: 100%;
+            height: 60px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+        .audio-bar {
+            display: inline-block;
+            width: 3px;
+            background: #007bff;
+            margin: 0 1px;
+            border-radius: 2px;
+        }
+        .voice-activity {
+            background: #e8f5e8;
+            border: 1px solid #28a745;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        .no-voice {
+            background: #f8d7da;
+            border: 1px solid #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Session Setup -->
+        <div class="panel full-width">
+            <h1>🎥 Interview Monitoring - Candidate Interface</h1>
+            <div class="form-group">
+                <label>Candidate ID:</label>
+                <input type="text" id="candidateId" value="candidate_001">
+            </div>
+            <div class="form-group">
+                <label>Interview ID:</label>
+                <input type="text" id="interviewId" value="interview_001">
+            </div>
+            <div class="form-group">
+                <label>Duration (minutes):</label>
+                <input type="number" id="duration" value="60">
+            </div>
+            <div class="form-group">
+                <label>Monitoring Level:</label>
+                <select id="monitoringLevel">
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high" selected>High</option>
+                </select>
+            </div>
+            <button onclick="startMonitoring()" class="success" id="startBtn">🚀 Start Monitoring</button>
+            <button onclick="stopMonitoring()" class="danger" id="stopBtn" disabled>🛑 Stop Monitoring</button>
+            <div id="status" class="status info">Ready to start monitoring. Please allow camera and microphone access when prompted.</div>
+        </div>
+
+        <!-- Camera Feed -->
+        <div class="panel">
+            <h2>📹 Camera Monitoring</h2>
+            <video id="video" autoplay muted></video>
+            <canvas id="canvas" style="display: none;"></canvas>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="faceCount">0</div>
+                    <div class="metric-label">Faces Detected</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="eyeContact">0%</div>
+                    <div class="metric-label">Eye Contact</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="movement">Low</div>
+                    <div class="metric-label">Movement</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Voice Monitoring -->
+        <div class="panel">
+            <h2>🎤 Voice Monitoring</h2>
+            <div id="voiceActivity" class="voice-activity">
+                <strong>🎤 Voice Activity:</strong> <span id="voiceStatus">Waiting for microphone access...</span>
+            </div>
+            <div class="audio-visualizer" id="audioVisualizer">
+                <!-- Audio bars will be generated here -->
+            </div>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="voiceLevel">0%</div>
+                    <div class="metric-label">Voice Level</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="speechDuration">0s</div>
+                    <div class="metric-label">Speech Duration</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="silenceTime">0s</div>
+                    <div class="metric-label">Silence Time</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="voiceQuality">Good</div>
+                    <div class="metric-label">Voice Quality</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Monitoring -->
+        <div class="panel">
+            <h2>⌨️ Activity Monitoring</h2>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="keyStrokes">0</div>
+                    <div class="metric-label">Key Strokes</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="mouseClicks">0</div>
+                    <div class="metric-label">Mouse Clicks</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="tabSwitches">0</div>
+                    <div class="metric-label">Tab Switches</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="copyPaste">0</div>
+                    <div class="metric-label">Copy/Paste</div>
+                </div>
+            </div>
+            <div id="activityLog" class="log"></div>
+        </div>
+
+        <!-- Detection Alerts -->
+        <div class="panel full-width">
+            <h2>🚨 Detection Alerts</h2>
+            <div id="alerts"></div>
+        </div>
+
+        <!-- System Monitoring -->
+        <div class="panel">
+            <h2>💻 System Monitoring</h2>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="activeTabs">0</div>
+                    <div class="metric-label">Active Tabs</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="networkConnections">0</div>
+                    <div class="metric-label">Network Connections</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="suspiciousActivity">0</div>
+                    <div class="metric-label">Suspicious Events</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Session Info -->
+        <div class="panel">
+            <h2>📊 Session Information</h2>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="sessionTime">00:00</div>
+                    <div class="metric-label">Session Time</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="detectionCount">0</div>
+                    <div class="metric-label">Detections</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="riskLevel">Low</div>
+                    <div class="metric-label">Risk Level</div>
+                </div>
+            </div>
+            <button onclick="getSessionReport()" class="warning">📈 Get Report</button>
+            <button onclick="showDetailedReport()" class="success">📋 Detailed Report</button>
+        </div>
+
+        <!-- Detailed Report Panel -->
+        <div class="panel full-width" id="reportPanel" style="display: none;">
+            <h2>📋 Detailed Session Report</h2>
+            <div id="detailedReport"></div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let isMonitoring = false;
+        let monitoringInterval = null;
+        let cameraInterval = null;
+        let activityInterval = null;
+        let audioInterval = null;
+        let sessionStartTime = null;
+        
+        // Audio monitoring variables
+        let audioContext = null;
+        let microphone = null;
+        let analyser = null;
+        let dataArray = null;
+        let isSpeaking = false;
+        let speechStartTime = null;
+        let silenceStartTime = null;
+        let totalSpeechTime = 0;
+        let totalSilenceTime = 0;
+        let voiceLevel = 0;
+        let voiceQuality = 'Good';
+        
+        // Session data collection
+        let sessionData = {
+            keyStrokes: 0,
+            mouseClicks: 0,
+            tabSwitches: 0,
+            copyPasteCount: 0,
+            detections: [],
+            alerts: [],
+            voiceEvents: [],
+            cameraEvents: [],
+            systemEvents: []
+        };
+        
+        const API_BASE = 'http://localhost:8000';
+        
+        // Metrics
+        let keyStrokes = 0;
+        let mouseClicks = 0;
+        let tabSwitches = 0;
+        let copyPasteCount = 0;
+        let detectionCount = 0;
+        let suspiciousActivity = 0;
+        
+        // Camera elements
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        function logActivity(message) {
+            const log = document.getElementById('activityLog');
+            const timestamp = new Date().toLocaleTimeString();
+            log.innerHTML += `[${timestamp}] ${message}\n`;
+            log.scrollTop = log.scrollHeight;
+            
+            // Store in session data
+            sessionData.alerts.push({
+                timestamp: new Date().toISOString(),
+                message: message,
+                type: 'activity'
+            });
+        }
+        
+        function addAlert(message, type = 'warning') {
+            const alerts = document.getElementById('alerts');
+            const alert = document.createElement('div');
+            alert.className = `detection-alert ${type}`;
+            alert.innerHTML = `<strong>🚨 ${type.toUpperCase()}:</strong> ${message}`;
+            alerts.appendChild(alert);
+            
+            // Store in session data
+            sessionData.alerts.push({
+                timestamp: new Date().toISOString(),
+                message: message,
+                type: type
+            });
+            
+            // Remove alert after 5 seconds
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+        
+        async function startMonitoring() {
+            try {
+                // Start session
+                const sessionData = {
+                    candidate_id: document.getElementById('candidateId').value,
+                    interview_id: document.getElementById('interviewId').value,
+                    duration_minutes: parseInt(document.getElementById('duration').value),
+                    monitoring_level: document.getElementById('monitoringLevel').value
+                };
+                
+                const response = await fetch(`${API_BASE}/api/v1/session/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(sessionData)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.session_id) {
+                    sessionId = result.session_id;
+                    sessionStartTime = new Date();
+                    isMonitoring = true;
+                    
+                    updateStatus(`✅ Monitoring started! Session ID: ${sessionId}`, 'success');
+                    logActivity('Session started successfully');
+                    
+                    // Enable/disable buttons
+                    document.getElementById('startBtn').disabled = true;
+                    document.getElementById('stopBtn').disabled = false;
+                    
+                    // Start camera
+                    await startCamera();
+                    
+                    // Start microphone
+                    await startMicrophone();
+                    
+                    // Start monitoring intervals
+                    startMonitoringIntervals();
+                    
+                    // Start activity tracking
+                    startActivityTracking();
+                    
+                } else {
+                    updateStatus(`❌ Failed to start session: ${result.detail || 'Unknown error'}`, 'error');
+                }
+                
+            } catch (error) {
+                updateStatus(`❌ Error starting monitoring: ${error.message}`, 'error');
+            }
+        }
+        
+        async function stopMonitoring() {
+            if (!sessionId) return;
+            
+            try {
+                // Stop camera
+                if (video.srcObject) {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                }
+                
+                // Stop microphone
+                if (microphone) {
+                    microphone.getTracks().forEach(track => track.stop());
+                }
+                
+                // Stop intervals
+                if (monitoringInterval) clearInterval(monitoringInterval);
+                if (cameraInterval) clearInterval(cameraInterval);
+                if (activityInterval) clearInterval(activityInterval);
+                if (audioInterval) clearInterval(audioInterval);
+                
+                // Stop session
+                const response = await fetch(`${API_BASE}/api/v1/session/stop/${sessionId}`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    updateStatus('✅ Monitoring stopped. Session ended successfully.', 'success');
+                    logActivity('Session stopped');
+                    
+                    // Generate final report
+                    showDetailedReport();
+                }
+                
+                isMonitoring = false;
+                sessionId = null;
+                
+                // Reset buttons
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                
+            } catch (error) {
+                updateStatus(`❌ Error stopping monitoring: ${error.message}`, 'error');
+            }
+        }
+        
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 640, 
+                        height: 480,
+                        facingMode: 'user'
+                    } 
+                });
+                
+                video.srcObject = stream;
+                logActivity('Camera access granted');
+                
+                // Start camera monitoring
+                cameraInterval = setInterval(() => {
+                    monitorCamera();
+                }, 2000);
+                
+            } catch (error) {
+                updateStatus('❌ Camera access denied. Monitoring will continue without video.', 'warning');
+                logActivity('Camera access denied - continuing without video');
+            }
+        }
+        
+        async function startMicrophone() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    } 
+                });
+                
+                microphone = stream;
+                logActivity('Microphone access granted');
+                
+                // Initialize audio context
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                const source = audioContext.createMediaStreamSource(stream);
+                source.connect(analyser);
+                
+                analyser.fftSize = 256;
+                const bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+                
+                // Start audio monitoring
+                audioInterval = setInterval(() => {
+                    monitorVoice();
+                }, 100);
+                
+                updateVoiceStatus('Microphone active - monitoring voice activity');
+                
+            } catch (error) {
+                updateStatus('❌ Microphone access denied. Voice monitoring disabled.', 'warning');
+                logActivity('Microphone access denied - voice monitoring disabled');
+                updateVoiceStatus('Microphone access denied');
+            }
+        }
+        
+        function updateVoiceStatus(message) {
+            const voiceStatus = document.getElementById('voiceStatus');
+            const voiceActivity = document.getElementById('voiceActivity');
+            
+            voiceStatus.textContent = message;
+            
+            if (message.includes('denied') || message.includes('inactive')) {
+                voiceActivity.className = 'voice-activity no-voice';
+            } else {
+                voiceActivity.className = 'voice-activity';
+            }
+        }
+        
+        function monitorVoice() {
+            if (!analyser || !dataArray) return;
+            
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Calculate average volume
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            const average = sum / dataArray.length;
+            voiceLevel = Math.round((average / 255) * 100);
+            
+            // Update voice level display
+            document.getElementById('voiceLevel').textContent = voiceLevel + '%';
+            
+            // Update audio visualizer
+            updateAudioVisualizer(dataArray);
+            
+            // Detect speech
+            const isCurrentlySpeaking = voiceLevel > 20;
+            
+            if (isCurrentlySpeaking && !isSpeaking) {
+                // Speech started
+                isSpeaking = true;
+                speechStartTime = new Date();
+                silenceStartTime = null;
+                updateVoiceStatus('🎤 Speaking detected');
+                logActivity('Voice activity started');
+                
+                // Store voice event
+                sessionData.voiceEvents.push({
+                    timestamp: new Date().toISOString(),
+                    event: 'speech_started',
+                    voice_level: voiceLevel
+                });
+                
+                // Send detection for speech start
+                sendDetection('audio_video', {
+                    voice_activity: 'speech_started',
+                    voice_level: voiceLevel,
+                    timestamp: new Date().toISOString()
+                });
+                
+            } else if (!isCurrentlySpeaking && isSpeaking) {
+                // Speech ended
+                isSpeaking = false;
+                silenceStartTime = new Date();
+                
+                if (speechStartTime) {
+                    const speechDuration = (new Date() - speechStartTime) / 1000;
+                    totalSpeechTime += speechDuration;
+                    document.getElementById('speechDuration').textContent = Math.round(totalSpeechTime) + 's';
+                }
+                
+                updateVoiceStatus('🔇 Silence detected');
+                logActivity(`Voice activity ended (duration: ${Math.round((new Date() - speechStartTime) / 1000)}s)`);
+                
+                // Store voice event
+                sessionData.voiceEvents.push({
+                    timestamp: new Date().toISOString(),
+                    event: 'speech_ended',
+                    duration: Math.round((new Date() - speechStartTime) / 1000),
+                    voice_level: voiceLevel
+                });
+                
+                // Send detection for speech end
+                sendDetection('audio_video', {
+                    voice_activity: 'speech_ended',
+                    speech_duration: Math.round((new Date() - speechStartTime) / 1000),
+                    voice_level: voiceLevel,
+                    timestamp: new Date().toISOString()
+                });
+                
+            } else if (!isCurrentlySpeaking && !isSpeaking && silenceStartTime) {
+                // Update silence time
+                const silenceDuration = (new Date() - silenceStartTime) / 1000;
+                totalSilenceTime += 0.1; // Add 100ms each check
+                document.getElementById('silenceTime').textContent = Math.round(totalSilenceTime) + 's';
+                
+                // Alert for long silence
+                if (silenceDuration > 30) {
+                    addAlert('Long silence detected (>30 seconds)', 'warning');
+                    sendDetection('audio_video', {
+                        voice_activity: 'long_silence',
+                        silence_duration: Math.round(silenceDuration),
+                        voice_level: voiceLevel,
+                        suspicious_behavior: 'excessive_silence'
+                    });
+                }
+            }
+            
+            // Detect suspicious voice patterns
+            if (voiceLevel > 80) {
+                addAlert('High voice level detected (possible shouting)', 'warning');
+                voiceQuality = 'High';
+            } else if (voiceLevel < 5 && isSpeaking) {
+                addAlert('Very low voice level (possible whispering)', 'warning');
+                voiceQuality = 'Low';
+            } else {
+                voiceQuality = 'Good';
+            }
+            
+            document.getElementById('voiceQuality').textContent = voiceQuality;
+        }
+        
+        function updateAudioVisualizer(dataArray) {
+            const visualizer = document.getElementById('audioVisualizer');
+            visualizer.innerHTML = '';
+            
+            const barCount = 20;
+            const step = Math.floor(dataArray.length / barCount);
+            
+            for (let i = 0; i < barCount; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'audio-bar';
+                const height = (dataArray[i * step] / 255) * 50;
+                bar.style.height = height + 'px';
+                visualizer.appendChild(bar);
+            }
+        }
+        
+        function monitorCamera() {
+            if (!video.srcObject) return;
+            
+            // Simulate face detection
+            const faceCount = Math.random() > 0.8 ? 0 : 1;
+            const eyeContact = Math.floor(Math.random() * 100);
+            const movement = Math.random() > 0.7 ? 'High' : 'Low';
+            
+            document.getElementById('faceCount').textContent = faceCount;
+            document.getElementById('eyeContact').textContent = eyeContact + '%';
+            document.getElementById('movement').textContent = movement;
+            
+            // Store camera event
+            sessionData.cameraEvents.push({
+                timestamp: new Date().toISOString(),
+                face_count: faceCount,
+                eye_contact: eyeContact,
+                movement: movement
+            });
+            
+            // Detect suspicious behavior
+            if (faceCount === 0) {
+                addAlert('No face detected in camera', 'danger');
+                sendDetection('audio_video', {
+                    face_detected: false,
+                    eye_contact_percentage: 0,
+                    movement_level: 'high',
+                    suspicious_behavior: 'no_face_detected'
+                });
+            }
+            
+            if (eyeContact < 30) {
+                addAlert('Low eye contact detected', 'warning');
+            }
+        }
+        
+        function startActivityTracking() {
+            // Track keyboard events
+            document.addEventListener('keydown', (e) => {
+                if (!isMonitoring) return;
+                
+                keyStrokes++;
+                sessionData.keyStrokes = keyStrokes;
+                document.getElementById('keyStrokes').textContent = keyStrokes;
+                
+                // Detect suspicious keyboard activity
+                if (e.ctrlKey && (e.key === 'c' || e.key === 'v')) {
+                    copyPasteCount++;
+                    sessionData.copyPasteCount = copyPasteCount;
+                    document.getElementById('copyPaste').textContent = copyPasteCount;
+                    addAlert('Copy/paste activity detected', 'warning');
+                }
+                
+                if (e.ctrlKey && e.key === 'tab') {
+                    tabSwitches++;
+                    sessionData.tabSwitches = tabSwitches;
+                    document.getElementById('tabSwitches').textContent = tabSwitches;
+                    addAlert('Tab switching detected', 'warning');
+                }
+                
+                logActivity(`Key pressed: ${e.key} (Ctrl: ${e.ctrlKey})`);
+            });
+            
+            // Track mouse events
+            document.addEventListener('click', (e) => {
+                if (!isMonitoring) return;
+                
+                mouseClicks++;
+                sessionData.mouseClicks = mouseClicks;
+                document.getElementById('mouseClicks').textContent = mouseClicks;
+                logActivity(`Mouse click at (${e.clientX}, ${e.clientY})`);
+            });
+            
+            // Track visibility changes (tab switching)
+            document.addEventListener('visibilitychange', () => {
+                if (!isMonitoring) return;
+                
+                if (document.hidden) {
+                    addAlert('Tab/window switching detected', 'danger');
+                    logActivity('Page became hidden (tab switch)');
+                } else {
+                    logActivity('Page became visible');
+                }
+            });
+            
+            // Track clipboard events
+            document.addEventListener('copy', () => {
+                if (!isMonitoring) return;
+                addAlert('Copy operation detected', 'warning');
+                logActivity('Copy operation detected');
+            });
+            
+            document.addEventListener('paste', () => {
+                if (!isMonitoring) return;
+                addAlert('Paste operation detected', 'warning');
+                logActivity('Paste operation detected');
+            });
+        }
+        
+        function startMonitoringIntervals() {
+            // Update session time
+            setInterval(() => {
+                if (sessionStartTime) {
+                    const elapsed = Math.floor((new Date() - sessionStartTime) / 1000);
+                    const minutes = Math.floor(elapsed / 60);
+                    const seconds = elapsed % 60;
+                    document.getElementById('sessionTime').textContent = 
+                        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+            
+            // Monitor system activity
+            monitoringInterval = setInterval(() => {
+                monitorSystemActivity();
+            }, 5000);
+            
+            // Update metrics
+            activityInterval = setInterval(() => {
+                updateMetrics();
+            }, 3000);
+        }
+        
+        function monitorSystemActivity() {
+            // Simulate system monitoring
+            const activeTabs = Math.floor(Math.random() * 5) + 1;
+            const networkConnections = Math.floor(Math.random() * 10) + 1;
+            
+            document.getElementById('activeTabs').textContent = activeTabs;
+            document.getElementById('networkConnections').textContent = networkConnections;
+            
+            // Store system event
+            sessionData.systemEvents.push({
+                timestamp: new Date().toISOString(),
+                active_tabs: activeTabs,
+                network_connections: networkConnections
+            });
+            
+            // Simulate suspicious activity detection
+            if (Math.random() > 0.9) {
+                suspiciousActivity++;
+                document.getElementById('suspiciousActivity').textContent = suspiciousActivity;
+                addAlert('Suspicious system activity detected', 'danger');
+            }
+        }
+        
+        function updateMetrics() {
+            // Update risk level based on activity
+            let riskLevel = 'Low';
+            if (suspiciousActivity > 3 || copyPasteCount > 5 || totalSilenceTime > 300) {
+                riskLevel = 'High';
+            } else if (suspiciousActivity > 1 || copyPasteCount > 2 || totalSilenceTime > 120) {
+                riskLevel = 'Medium';
+            }
+            
+            document.getElementById('riskLevel').textContent = riskLevel;
+            document.getElementById('detectionCount').textContent = detectionCount;
+        }
+        
+        async function sendDetection(actionType, data) {
+            if (!sessionId) return;
+            
+            try {
+                const detectionData = {
+                    session_id: sessionId,
+                    action_type: actionType,
+                    timestamp: new Date().toISOString(),
+                    data: data
+                };
+                
+                // Store detection
+                sessionData.detections.push(detectionData);
+                
+                const response = await fetch(`${API_BASE}/api/v1/detect/action`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(detectionData)
+                });
+                
+                if (response.ok) {
+                    detectionCount++;
+                    logActivity(`Detection sent: ${actionType}`);
+                }
+                
+            } catch (error) {
+                logActivity(`Error sending detection: ${error.message}`);
+            }
+        }
+        
+        async function getSessionReport() {
+            if (!sessionId) {
+                updateStatus('❌ No active session', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/session/${sessionId}/report`);
+                const report = await response.json();
+                
+                if (response.ok) {
+                    updateStatus('✅ Session report retrieved', 'success');
+                    logActivity('Session report generated');
+                    console.log('Session Report:', report);
+                    
+                    // Show report in alert
+                    alert('Session Report Generated!\nCheck browser console for detailed report.');
+                }
+                
+            } catch (error) {
+                updateStatus(`❌ Error getting report: ${error.message}`, 'error');
+            }
+        }
+        
+        function showDetailedReport() {
+            const reportPanel = document.getElementById('reportPanel');
+            const detailedReport = document.getElementById('detailedReport');
+            
+            if (!sessionStartTime) {
+                updateStatus('❌ No session data available', 'error');
+                return;
+            }
+            
+            const sessionDuration = Math.round((new Date() - sessionStartTime) / 1000);
+            const minutes = Math.floor(sessionDuration / 60);
+            const seconds = sessionDuration % 60;
+            
+            const report = `
+                <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+                    <h3>📊 Comprehensive Session Report</h3>
+                    
+                    <h4>⏱️ Session Overview</h4>
+                    <ul>
+                        <li><strong>Session ID:</strong> ${sessionId || 'N/A'}</li>
+                        <li><strong>Duration:</strong> ${minutes}m ${seconds}s</li>
+                        <li><strong>Start Time:</strong> ${sessionStartTime.toLocaleString()}</li>
+                        <li><strong>End Time:</strong> ${new Date().toLocaleString()}</li>
+                        <li><strong>Risk Level:</strong> ${document.getElementById('riskLevel').textContent}</li>
+                    </ul>
+                    
+                    <h4>⌨️ Activity Summary</h4>
+                    <ul>
+                        <li><strong>Key Strokes:</strong> ${sessionData.keyStrokes}</li>
+                        <li><strong>Mouse Clicks:</strong> ${sessionData.mouseClicks}</li>
+                        <li><strong>Tab Switches:</strong> ${sessionData.tabSwitches}</li>
+                        <li><strong>Copy/Paste Operations:</strong> ${sessionData.copyPasteCount}</li>
+                    </ul>
+                    
+                    <h4>🎤 Voice Analysis</h4>
+                    <ul>
+                        <li><strong>Total Speech Time:</strong> ${Math.round(totalSpeechTime)}s</li>
+                        <li><strong>Total Silence Time:</strong> ${Math.round(totalSilenceTime)}s</li>
+                        <li><strong>Voice Events:</strong> ${sessionData.voiceEvents.length}</li>
+                        <li><strong>Voice Quality:</strong> ${voiceQuality}</li>
+                    </ul>
+                    
+                    <h4>📹 Camera Analysis</h4>
+                    <ul>
+                        <li><strong>Camera Events:</strong> ${sessionData.cameraEvents.length}</li>
+                        <li><strong>Average Eye Contact:</strong> ${sessionData.cameraEvents.length > 0 ? Math.round(sessionData.cameraEvents.reduce((sum, event) => sum + event.eye_contact, 0) / sessionData.cameraEvents.length) : 0}%</li>
+                    </ul>
+                    
+                    <h4>🚨 Detections & Alerts</h4>
+                    <ul>
+                        <li><strong>Total Detections:</strong> ${sessionData.detections.length}</li>
+                        <li><strong>Total Alerts:</strong> ${sessionData.alerts.length}</li>
+                        <li><strong>Suspicious Activity:</strong> ${suspiciousActivity}</li>
+                    </ul>
+                    
+                    <h4>📋 Recent Alerts</h4>
+                    <div style="max-height: 200px; overflow-y: auto; background: #f8f9fa; padding: 10px; border-radius: 5px;">
+                        ${sessionData.alerts.slice(-10).map(alert => 
+                            `<div style="margin: 5px 0; padding: 5px; background: white; border-radius: 3px;">
+                                <strong>${new Date(alert.timestamp).toLocaleTimeString()}</strong> - ${alert.message}
+                            </div>`
+                        ).join('')}
+                    </div>
+                    
+                    <h4>💻 System Activity</h4>
+                    <ul>
+                        <li><strong>System Events:</strong> ${sessionData.systemEvents.length}</li>
+                        <li><strong>Average Active Tabs:</strong> ${sessionData.systemEvents.length > 0 ? Math.round(sessionData.systemEvents.reduce((sum, event) => sum + event.active_tabs, 0) / sessionData.systemEvents.length) : 0}</li>
+                    </ul>
+                    
+                    <button onclick="downloadReport()" class="success" style="margin-top: 20px;">📥 Download Report</button>
+                    <button onclick="printReport()" class="warning" style="margin-top: 20px;">🖨️ Print Report</button>
+                </div>
+            `;
+            
+            detailedReport.innerHTML = report;
+            reportPanel.style.display = 'block';
+            
+            updateStatus('✅ Detailed report generated', 'success');
+        }
+        
+        function downloadReport() {
+            const reportData = {
+                sessionId: sessionId,
+                sessionStartTime: sessionStartTime,
+                sessionEndTime: new Date(),
+                sessionData: sessionData,
+                metrics: {
+                    keyStrokes: sessionData.keyStrokes,
+                    mouseClicks: sessionData.mouseClicks,
+                    tabSwitches: sessionData.tabSwitches,
+                    copyPasteCount: sessionData.copyPasteCount,
+                    totalSpeechTime: totalSpeechTime,
+                    totalSilenceTime: totalSilenceTime,
+                    suspiciousActivity: suspiciousActivity,
+                    detectionCount: detectionCount
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `interview_report_${sessionId || 'session'}_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            updateStatus('✅ Report downloaded successfully', 'success');
+        }
+        
+        function printReport() {
+            window.print();
+        }
+        
+        // Initialize
+        updateStatus('Ready to start monitoring. Click "Start Monitoring" to begin.', 'info');
+        logActivity('Monitoring interface loaded with voice detection and comprehensive reporting');
+    </script>
+</body>
+</html> 

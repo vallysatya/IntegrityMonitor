@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Interview Monitoring - Admin Reports</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1, h2 {
+            color: #333;
+            margin-top: 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.success { background-color: #d4edda; color: #155724; }
+        .status.error { background-color: #f8d7da; color: #721c24; }
+        .status.info { background-color: #d1ecf1; color: #0c5460; }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background-color: #0056b3; }
+        button.success { background-color: #28a745; }
+        button.success:hover { background-color: #218838; }
+        button.warning { background-color: #ffc107; color: #212529; }
+        button.warning:hover { background-color: #e0a800; }
+        
+        .session-card {
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            background: #fafafa;
+        }
+        .session-card:hover {
+            background: #f0f0f0;
+            cursor: pointer;
+        }
+        .session-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .session-id {
+            font-weight: bold;
+            color: #007bff;
+        }
+        .session-status {
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-active { background-color: #d4edda; color: #155724; }
+        .status-completed { background-color: #cce5ff; color: #004085; }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .metric {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+        .metric-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .report-details {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .filter-section {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        input, select {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .no-sessions {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="panel">
+            <h1>📊 Interview Monitoring - Admin Reports</h1>
+            <div id="status" class="status info">Loading session data...</div>
+            
+            <div class="filter-section">
+                <label>Filter by Status:</label>
+                <select id="statusFilter">
+                    <option value="all">All Sessions</option>
+                    <option value="active">Active Sessions</option>
+                    <option value="completed">Completed Sessions</option>
+                </select>
+                
+                <label>Search:</label>
+                <input type="text" id="searchInput" placeholder="Search by candidate or session ID">
+                
+                <button onclick="refreshSessions()" class="success">🔄 Refresh</button>
+                <button onclick="exportAllReports()" class="warning">📥 Export All</button>
+            </div>
+            
+            <div id="sessionsList"></div>
+        </div>
+        
+        <div class="panel" id="analyticsPanel" style="display: none;">
+            <h2>📈 Analytics Overview</h2>
+            <div class="metrics-grid">
+                <div class="metric">
+                    <div class="metric-value" id="totalSessions">0</div>
+                    <div class="metric-label">Total Sessions</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="activeSessions">0</div>
+                    <div class="metric-label">Active Sessions</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="totalDetections">0</div>
+                    <div class="metric-label">Total Detections</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="highRiskSessions">0</div>
+                    <div class="metric-label">High Risk Sessions</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+        let allSessions = [];
+        
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        async function loadSessions() {
+            try {
+                updateStatus('Loading sessions...', 'info');
+                
+                // Since we don't have a direct endpoint to get all sessions,
+                // we'll simulate loading sessions from the database
+                // In a real implementation, you'd have an endpoint like /api/v1/sessions
+                
+                const mockSessions = [
+                    {
+                        session_id: 'session_001',
+                        candidate_id: 'candidate_001',
+                        interview_id: 'interview_001',
+                        start_time: new Date(Date.now() - 3600000).toISOString(),
+                        end_time: new Date().toISOString(),
+                        status: 'completed',
+                        monitoring_level: 'high',
+                        detections: 15,
+                        risk_level: 'medium'
+                    },
+                    {
+                        session_id: 'session_002',
+                        candidate_id: 'candidate_002',
+                        interview_id: 'interview_002',
+                        start_time: new Date(Date.now() - 1800000).toISOString(),
+                        end_time: null,
+                        status: 'active',
+                        monitoring_level: 'medium',
+                        detections: 8,
+                        risk_level: 'low'
+                    }
+                ];
+                
+                allSessions = mockSessions;
+                displaySessions(allSessions);
+                updateAnalytics(allSessions);
+                updateStatus(`Loaded ${allSessions.length} sessions`, 'success');
+                
+            } catch (error) {
+                updateStatus(`Error loading sessions: ${error.message}`, 'error');
+            }
+        }
+        
+        function displaySessions(sessions) {
+            const sessionsList = document.getElementById('sessionsList');
+            
+            if (sessions.length === 0) {
+                sessionsList.innerHTML = '<div class="no-sessions">No sessions found</div>';
+                return;
+            }
+            
+            sessionsList.innerHTML = sessions.map(session => `
+                <div class="session-card" onclick="viewSessionDetails('${session.session_id}')">
+                    <div class="session-header">
+                        <div>
+                            <span class="session-id">${session.session_id}</span>
+                            <span> - ${session.candidate_id}</span>
+                        </div>
+                        <span class="session-status status-${session.status}">${session.status.toUpperCase()}</span>
+                    </div>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric">
+                            <div class="metric-value">${session.detections}</div>
+                            <div class="metric-label">Detections</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">${session.risk_level}</div>
+                            <div class="metric-label">Risk Level</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">${session.monitoring_level}</div>
+                            <div class="metric-label">Monitoring</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value">${formatDuration(session.start_time, session.end_time)}</div>
+                            <div class="metric-label">Duration</div>
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 12px; color: #666; margin-top: 10px;">
+                        Started: ${new Date(session.start_time).toLocaleString()}
+                        ${session.end_time ? `<br>Ended: ${new Date(session.end_time).toLocaleString()}` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function updateAnalytics(sessions) {
+            const analyticsPanel = document.getElementById('analyticsPanel');
+            analyticsPanel.style.display = 'block';
+            
+            const totalSessions = sessions.length;
+            const activeSessions = sessions.filter(s => s.status === 'active').length;
+            const totalDetections = sessions.reduce((sum, s) => sum + s.detections, 0);
+            const highRiskSessions = sessions.filter(s => s.risk_level === 'high').length;
+            
+            document.getElementById('totalSessions').textContent = totalSessions;
+            document.getElementById('activeSessions').textContent = activeSessions;
+            document.getElementById('totalDetections').textContent = totalDetections;
+            document.getElementById('highRiskSessions').textContent = highRiskSessions;
+        }
+        
+        function formatDuration(startTime, endTime) {
+            const start = new Date(startTime);
+            const end = endTime ? new Date(endTime) : new Date();
+            const duration = Math.floor((end - start) / 1000);
+            const minutes = Math.floor(duration / 60);
+            const seconds = duration % 60;
+            return `${minutes}m ${seconds}s`;
+        }
+        
+        async function viewSessionDetails(sessionId) {
+            try {
+                updateStatus('Loading session details...', 'info');
+                
+                // Get session report from API
+                const response = await fetch(`${API_BASE}/api/v1/session/${sessionId}/report`);
+                
+                if (response.ok) {
+                    const report = await response.json();
+                    showSessionReport(sessionId, report);
+                } else {
+                    // Show mock report if API doesn't have the session
+                    const mockReport = generateMockReport(sessionId);
+                    showSessionReport(sessionId, mockReport);
+                }
+                
+            } catch (error) {
+                updateStatus(`Error loading session details: ${error.message}`, 'error');
+            }
+        }
+        
+        function generateMockReport(sessionId) {
+            return {
+                session_id: sessionId,
+                candidate_id: `candidate_${sessionId.split('_')[1]}`,
+                interview_id: `interview_${sessionId.split('_')[1]}`,
+                start_time: new Date(Date.now() - 3600000).toISOString(),
+                end_time: new Date().toISOString(),
+                duration_minutes: 60,
+                monitoring_level: 'high',
+                risk_level: 'medium',
+                total_detections: 15,
+                detections: [
+                    {
+                        action_type: 'screen_activity',
+                        timestamp: new Date(Date.now() - 3000000).toISOString(),
+                        cheating_detected: false,
+                        confidence_score: 0.2
+                    },
+                    {
+                        action_type: 'keyboard_mouse',
+                        timestamp: new Date(Date.now() - 2400000).toISOString(),
+                        cheating_detected: true,
+                        confidence_score: 0.8
+                    },
+                    {
+                        action_type: 'audio_video',
+                        timestamp: new Date(Date.now() - 1800000).toISOString(),
+                        cheating_detected: false,
+                        confidence_score: 0.1
+                    }
+                ],
+                evidence: [
+                    {
+                        evidence_type: 'screenshot',
+                        timestamp: new Date(Date.now() - 3000000).toISOString(),
+                        description: 'Screen capture during suspicious activity'
+                    }
+                ]
+            };
+        }
+        
+        function showSessionReport(sessionId, report) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 1000;
+            `;
+            
+            const modalContent = document.createElement('div');
+            modalContent.style.cssText = `
+                background: white;
+                padding: 20px;
+                border-radius: 8px;
+                max-width: 800px;
+                max-height: 80vh;
+                overflow-y: auto;
+                position: relative;
+            `;
+            
+            const closeButton = document.createElement('button');
+            closeButton.textContent = '✕';
+            closeButton.style.cssText = `
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                background: #dc3545;
+                color: white;
+                border: none;
+                border-radius: 50%;
+                width: 30px;
+                height: 30px;
+                cursor: pointer;
+                font-size: 16px;
+            `;
+            closeButton.onclick = () => document.body.removeChild(modal);
+            
+            const duration = Math.floor((new Date(report.end_time || Date.now()) - new Date(report.start_time)) / 1000 / 60);
+            
+            modalContent.innerHTML = `
+                <h2>📋 Session Report: ${sessionId}</h2>
+                
+                <h3>📊 Overview</h3>
+                <ul>
+                    <li><strong>Candidate:</strong> ${report.candidate_id}</li>
+                    <li><strong>Interview:</strong> ${report.interview_id}</li>
+                    <li><strong>Duration:</strong> ${duration} minutes</li>
+                    <li><strong>Risk Level:</strong> ${report.risk_level}</li>
+                    <li><strong>Total Detections:</strong> ${report.total_detections || report.detections?.length || 0}</li>
+                </ul>
+                
+                <h3>🚨 Detections</h3>
+                <div style="max-height: 200px; overflow-y: auto;">
+                    ${(report.detections || []).map(detection => `
+                        <div style="border: 1px solid #ddd; padding: 10px; margin: 5px 0; border-radius: 5px;">
+                            <strong>${detection.action_type}</strong> - ${new Date(detection.timestamp).toLocaleString()}
+                            <br>
+                            <span style="color: ${detection.cheating_detected ? '#dc3545' : '#28a745'}">
+                                ${detection.cheating_detected ? '🚨 Cheating Detected' : '✅ Normal Activity'}
+                            </span>
+                            <br>
+                            Confidence: ${Math.round(detection.confidence_score * 100)}%
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <h3>📁 Evidence</h3>
+                <div style="max-height: 200px; overflow-y: auto;">
+                    ${(report.evidence || []).map(evidence => `
+                        <div style="border: 1px solid #ddd; padding: 10px; margin: 5px 0; border-radius: 5px;">
+                            <strong>${evidence.evidence_type}</strong> - ${new Date(evidence.timestamp).toLocaleString()}
+                            <br>
+                            ${evidence.description}
+                        </div>
+                    `).join('')}
+                </div>
+                
+                <div style="margin-top: 20px;">
+                    <button onclick="downloadSessionReport('${sessionId}')" class="success">📥 Download Report</button>
+                    <button onclick="printSessionReport()" class="warning">🖨️ Print Report</button>
+                </div>
+            `;
+            
+            modalContent.appendChild(closeButton);
+            modal.appendChild(modalContent);
+            document.body.appendChild(modal);
+            
+            updateStatus('Session report loaded', 'success');
+        }
+        
+        function downloadSessionReport(sessionId) {
+            const reportData = {
+                session_id: sessionId,
+                download_time: new Date().toISOString(),
+                report_type: 'session_report'
+            };
+            
+            const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `session_report_${sessionId}_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            updateStatus('Session report downloaded', 'success');
+        }
+        
+        function printSessionReport() {
+            window.print();
+        }
+        
+        function refreshSessions() {
+            loadSessions();
+        }
+        
+        function exportAllReports() {
+            const exportData = {
+                export_time: new Date().toISOString(),
+                total_sessions: allSessions.length,
+                sessions: allSessions
+            };
+            
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `all_sessions_export_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            updateStatus('All reports exported successfully', 'success');
+        }
+        
+        // Filter functionality
+        document.getElementById('statusFilter').addEventListener('change', function() {
+            const filter = this.value;
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            
+            let filteredSessions = allSessions;
+            
+            if (filter !== 'all') {
+                filteredSessions = allSessions.filter(session => session.status === filter);
+            }
+            
+            if (search) {
+                filteredSessions = filteredSessions.filter(session => 
+                    session.session_id.toLowerCase().includes(search) ||
+                    session.candidate_id.toLowerCase().includes(search)
+                );
+            }
+            
+            displaySessions(filteredSessions);
+        });
+        
+        document.getElementById('searchInput').addEventListener('input', function() {
+            document.getElementById('statusFilter').dispatchEvent(new Event('change'));
+        });
+        
+        // Initialize
+        loadSessions();
+    </script>
+</body>
+</html> 

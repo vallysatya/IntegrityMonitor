@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Interview Cheating Detection API Tester</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #fafafa;
+        }
+        .section h2 {
+            color: #555;
+            margin-top: 0;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        .danger {
+            background-color: #dc3545;
+        }
+        .danger:hover {
+            background-color: #c82333;
+        }
+        .success {
+            background-color: #28a745;
+        }
+        .success:hover {
+            background-color: #218838;
+        }
+        .warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        .warning:hover {
+            background-color: #e0a800;
+        }
+        textarea {
+            width: 100%;
+            height: 300px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            width: 200px;
+        }
+        label {
+            display: inline-block;
+            width: 120px;
+            font-weight: bold;
+        }
+        .form-group {
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Interview Cheating Detection API Tester</h1>
+        
+        <div class="status info" id="status">
+            Ready to test the API. Make sure your server is running on http://localhost:8000
+        </div>
+
+        <!-- Session Management -->
+        <div class="section">
+            <h2>📋 Session Management</h2>
+            <div class="form-group">
+                <label>Candidate ID:</label>
+                <input type="text" id="candidateId" value="candidate_123">
+            </div>
+            <div class="form-group">
+                <label>Interview ID:</label>
+                <input type="text" id="interviewId" value="interview_456">
+            </div>
+            <div class="form-group">
+                <label>Duration (minutes):</label>
+                <input type="number" id="duration" value="60">
+            </div>
+            <div class="form-group">
+                <label>Monitoring Level:</label>
+                <select id="monitoringLevel">
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high" selected>High</option>
+                </select>
+            </div>
+            <button onclick="startSession()" class="success">🚀 Start Session</button>
+            <button onclick="stopSession()" class="danger">🛑 Stop Session</button>
+            <button onclick="getSessionStatus()" class="warning">📊 Get Status</button>
+            <button onclick="getSessionReport()" class="warning">📈 Get Report</button>
+        </div>
+
+        <!-- Detection Testing -->
+        <div class="section">
+            <h2>🔍 Detection Testing</h2>
+            <div class="form-group">
+                <label>Action Type:</label>
+                <select id="actionType">
+                    <option value="screen_activity">Screen Activity</option>
+                    <option value="keyboard_mouse">Keyboard/Mouse</option>
+                    <option value="browser_activity">Browser Activity</option>
+                    <option value="audio_video">Audio/Video</option>
+                    <option value="process_activity">Process Activity</option>
+                    <option value="network_activity">Network Activity</option>
+                </select>
+            </div>
+            <button onclick="testScreenActivity()" class="warning">🖥️ Test Screen Activity</button>
+            <button onclick="testKeyboardMouse()" class="warning">⌨️ Test Keyboard/Mouse</button>
+            <button onclick="testBrowserActivity()" class="warning">🌐 Test Browser Activity</button>
+            <button onclick="testProcessActivity()" class="warning">💻 Test Process Activity</button>
+            <button onclick="testNetworkActivity()" class="warning">🌐 Test Network Activity</button>
+            <button onclick="testBulkActions()" class="warning">📦 Test Bulk Actions</button>
+        </div>
+
+        <!-- Evidence Upload -->
+        <div class="section">
+            <h2>📁 Evidence Upload</h2>
+            <div class="form-group">
+                <label>Evidence Type:</label>
+                <select id="evidenceType">
+                    <option value="screenshot">Screenshot</option>
+                    <option value="video">Video</option>
+                    <option value="audio">Audio</option>
+                    <option value="log">Log</option>
+                    <option value="file">File</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Description:</label>
+                <input type="text" id="evidenceDescription" value="Test evidence upload">
+            </div>
+            <input type="file" id="evidenceFile">
+            <button onclick="uploadEvidence()" class="warning">📤 Upload Evidence</button>
+        </div>
+
+        <!-- Health Check -->
+        <div class="section">
+            <h2>🏥 Health Check</h2>
+            <button onclick="healthCheck()" class="success">💚 Health Check</button>
+        </div>
+
+        <!-- Output -->
+        <div class="section">
+            <h2>📤 API Response</h2>
+            <textarea id="output" placeholder="API responses will appear here..."></textarea>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        const API_BASE = 'http://localhost:8000';
+
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+
+        function logResponse(data) {
+            const output = document.getElementById('output');
+            output.value = JSON.stringify(data, null, 2);
+        }
+
+        async function makeRequest(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    updateStatus(`✅ ${options.method || 'GET'} request successful`, 'success');
+                } else {
+                    updateStatus(`❌ Error: ${data.detail || 'Unknown error'}`, 'error');
+                }
+                
+                logResponse(data);
+                return data;
+            } catch (error) {
+                updateStatus(`❌ Network error: ${error.message}`, 'error');
+                logResponse({ error: error.message });
+                return null;
+            }
+        }
+
+        async function startSession() {
+            const data = {
+                candidate_id: document.getElementById('candidateId').value,
+                interview_id: document.getElementById('interviewId').value,
+                duration_minutes: parseInt(document.getElementById('duration').value),
+                monitoring_level: document.getElementById('monitoringLevel').value
+            };
+
+            const result = await makeRequest(`${API_BASE}/api/v1/session/start`, {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+
+            if (result && result.session_id) {
+                sessionId = result.session_id;
+                updateStatus(`✅ Session started: ${sessionId}`, 'success');
+            }
+        }
+
+        async function stopSession() {
+            if (!sessionId) {
+                updateStatus('❌ No active session to stop', 'error');
+                return;
+            }
+
+            await makeRequest(`${API_BASE}/api/v1/session/stop/${sessionId}`, {
+                method: 'POST'
+            });
+        }
+
+        async function getSessionStatus() {
+            if (!sessionId) {
+                updateStatus('❌ No active session', 'error');
+                return;
+            }
+
+            await makeRequest(`${API_BASE}/api/v1/session/${sessionId}/status`);
+        }
+
+        async function getSessionReport() {
+            if (!sessionId) {
+                updateStatus('❌ No active session', 'error');
+                return;
+            }
+
+            await makeRequest(`${API_BASE}/api/v1/session/${sessionId}/report`);
+        }
+
+        async function testScreenActivity() {
+            if (!sessionId) {
+                updateStatus('❌ Please start a session first', 'error');
+                return;
+            }
+
+            const data = {
+                session_id: sessionId,
+                action_type: 'screen_activity',
+                timestamp: new Date().toISOString(),
+                data: {
+                    window_title: 'Test Application',
+                    application_name: 'test_app',
+                    screen_resolution: '1920x1080',
+                    active_window_rect: { x: 0, y: 0, width: 1920, height: 1080 },
+                    tab_count: 2,
+                    browser_tabs: ['Tab 1', 'Tab 2']
+                }
+            };
+
+            await makeRequest(`${API_BASE}/api/v1/detect/action`, {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+        }
+
+        async function testKeyboardMouse() {
+            if (!sessionId) {
+                updateStatus('❌ Please start a session first', 'error');
+                return;
+            }
+
+            const data = {
+                session_id: sessionId,
+                action_type: 'keyboard_mouse',
+                timestamp: new Date().toISOString(),
+                data: {
+                    key_events: [
+                        { key: 'h', ctrl: false },
+                        { key: 'e', ctrl: false },
+                        { key: 'l', ctrl: false },
+                        { key: 'l', ctrl: false },
+                        { key: 'o', ctrl: false }
+                    ],
+                    mouse_events: [
+                        { action: 'move', x: 100, y: 200 },
+                        { action: 'click', x: 100, y: 200 }
+                    ],
+                    clipboard_content: null,
+                    typing_pattern: { average_speed: 50 },
+                    mouse_pattern: { average_speed: 100 }
+                }
+            };
+
+            await makeRequest(`${API_BASE}/api/v1/detect/action`, {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+        }
+
+        async function testBrowserActivity() {
+            if (!sessionId) {
+                updateStatus('❌ Please start a session first', 'error');
+                return;
+            }
+
+            const data = {
+                session_id: sessionId,
+                action_type: 'browser_activity',
+                timestamp: new Date().toISOString(),
+                data: {
+                    current_url: 'https://interview-platform.com',
+                    tab_count: 1,
+                    tab_titles: ['Interview Platform'],
+                    tab_urls: ['https://interview-platform.com'],
+                    search_history: [],
+                    bookmarks_accessed: [],
+                    incognito_mode: false
+                }
+            };
+
+            await makeRequest(`${API_BASE}/api/v1/detect/action`, {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+        }
+
+        async function testProcessActivity() {
+            if (!sessionId) {
+                updateStatus('❌ Please start a session first', 'error');
+                return;
+            }
+
+            const data = {
+                session_id: sessionId,
+                action_type: 'process_activity',
+                timestamp: new Date().toISOString(),
+                data: {
+                    running_processes: ['chrome.exe', 'notepad.exe'],
+                    suspicious_processes: [],
+                    process_tree: {},
+                    cpu_usage: 25.5,
+                    memory_usage: 45.2,
+                    network_processes: []
+                }
+            };
+
+            await makeRequest(`${API_BASE}/api/v1/detect/action`, {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+        }
+
+        async function testNetworkActivity() {
+            if (!sessionId) {
+                updateStatus('❌ Please start a session first', 'error');
+                return;
+            }
+
+            const data = {
+                session_id: sessionId,
+                action_type: 'network_activity',
+                timestamp: new Date().toISOString(),
+                data: {
+                    active_connections: [
+                        { local_addr: '192.168.1.100:12345', remote_addr: '8.8.8.8:443', status: 'ESTABLISHED' }
+                    ],
+                    data_transfer_rate: 2.5,
+                    suspicious_connections: [],
+                    vpn_detected: false,
+                    proxy_detected: false,
+                    network_anomalies: []
+                }
+            };
+
+            await makeRequest(`${API_BASE}/api/v1/detect/action`, {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+        }
+
+        async function testBulkActions() {
+            if (!sessionId) {
+                updateStatus('❌ Please start a session first', 'error');
+                return;
+            }
+
+            const actions = [
+                {
+                    session_id: sessionId,
+                    action_type: 'screen_activity',
+                    timestamp: new Date().toISOString(),
+                    data: {
+                        window_title: 'Test Application',
+                        application_name: 'test_app',
+                        screen_resolution: '1920x1080',
+                        active_window_rect: { x: 0, y: 0, width: 1920, height: 1080 },
+                        tab_count: 2,
+                        browser_tabs: ['Tab 1', 'Tab 2']
+                    }
+                },
+                {
+                    session_id: sessionId,
+                    action_type: 'keyboard_mouse',
+                    timestamp: new Date().toISOString(),
+                    data: {
+                        key_events: [],
+                        mouse_events: [],
+                        clipboard_content: null,
+                        typing_pattern: {},
+                        mouse_pattern: {}
+                    }
+                }
+            ];
+
+            await makeRequest(`${API_BASE}/api/v1/detect/bulk`, {
+                method: 'POST',
+                body: JSON.stringify(actions)
+            });
+        }
+
+        async function uploadEvidence() {
+            if (!sessionId) {
+                updateStatus('❌ Please start a session first', 'error');
+                return;
+            }
+
+            const fileInput = document.getElementById('evidenceFile');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                updateStatus('❌ Please select a file to upload', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('session_id', sessionId);
+            formData.append('evidence_type', document.getElementById('evidenceType').value);
+            formData.append('description', document.getElementById('evidenceDescription').value);
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_BASE}/api/v1/evidence/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    updateStatus('✅ Evidence uploaded successfully', 'success');
+                } else {
+                    updateStatus(`❌ Upload failed: ${data.detail || 'Unknown error'}`, 'error');
+                }
+                
+                logResponse(data);
+            } catch (error) {
+                updateStatus(`❌ Upload error: ${error.message}`, 'error');
+                logResponse({ error: error.message });
+            }
+        }
+
+        async function healthCheck() {
+            await makeRequest(`${API_BASE}/api/v1/health`);
+        }
+
+        // Initialize
+        updateStatus('Ready to test the API. Make sure your server is running on http://localhost:8000', 'info');
+    </script>
+</body>
+</html> 

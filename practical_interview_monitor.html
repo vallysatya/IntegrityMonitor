@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Practical Interview Monitoring System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        h1, h2 {
+            color: #333;
+            margin-top: 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status.success { background-color: #d4edda; color: #155724; }
+        .status.error { background-color: #f8d7da; color: #721c24; }
+        .status.info { background-color: #d1ecf1; color: #0c5460; }
+        .status.warning { background-color: #fff3cd; color: #856404; }
+        
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover { background-color: #0056b3; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        button.danger { background-color: #dc3545; }
+        button.danger:hover { background-color: #c82333; }
+        button.success { background-color: #28a745; }
+        button.success:hover { background-color: #218838; }
+        
+        video {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 5px;
+            border: 2px solid #ddd;
+        }
+        .log {
+            height: 200px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .metric {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            width: 200px;
+        }
+        label {
+            display: inline-block;
+            width: 120px;
+            font-weight: bold;
+        }
+        .form-group {
+            margin: 10px 0;
+        }
+        .detection-alert {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+        .audio-visualizer {
+            width: 100%;
+            height: 60px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+        .audio-bar {
+            display: inline-block;
+            width: 3px;
+            background: #007bff;
+            margin: 0 1px;
+            border-radius: 2px;
+        }
+        .voice-activity {
+            background: #e8f5e8;
+            border: 1px solid #28a745;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        .no-voice {
+            background: #f8d7da;
+            border: 1px solid #dc3545;
+        }
+        .behavior-analysis {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .genuine-indicator {
+            background: #e8f5e8;
+            border: 1px solid #4caf50;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        .suspicious-indicator {
+            background: #ffebee;
+            border: 1px solid #f44336;
+            border-radius: 5px;
+            padding: 10px;
+            margin: 10px 0;
+        }
+        .performance-chart {
+            width: 100%;
+            height: 200px;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            position: relative;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Session Setup -->
+        <div class="panel full-width">
+            <h1>🎯 Practical Interview Monitoring System</h1>
+            <div class="form-group">
+                <label>Candidate ID:</label>
+                <input type="text" id="candidateId" value="candidate_001">
+            </div>
+            <div class="form-group">
+                <label>Interview ID:</label>
+                <input type="text" id="interviewId" value="interview_001">
+            </div>
+            <div class="form-group">
+                <label>Interview Type:</label>
+                <select id="interviewType">
+                    <option value="coding">Coding Interview</option>
+                    <option value="technical">Technical Discussion</option>
+                    <option value="behavioral">Behavioral Interview</option>
+                    <option value="system_design">System Design</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Duration (minutes):</label>
+                <input type="number" id="duration" value="60">
+            </div>
+            <div class="form-group">
+                <label>Monitoring Level:</label>
+                <select id="monitoringLevel">
+                    <option value="low">Low (Basic)</option>
+                    <option value="medium">Medium (Standard)</option>
+                    <option value="high" selected>High (Comprehensive)</option>
+                </select>
+            </div>
+            <button onclick="startInterview()" class="success" id="startBtn">🚀 Start Interview</button>
+            <button onclick="stopInterview()" class="danger" id="stopBtn" disabled>🛑 End Interview</button>
+            <div id="status" class="status info">Ready to start interview monitoring. Please allow camera and microphone access.</div>
+        </div>
+
+        <!-- Real-time Analysis -->
+        <div class="panel">
+            <h2>🧠 Intelligent Behavior Analysis</h2>
+            <div id="behaviorAnalysis" class="behavior-analysis">
+                <strong>🎯 Analysis:</strong> <span id="behaviorStatus">Waiting for interview to start...</span>
+            </div>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="genuineScore">0%</div>
+                    <div class="metric-label">Genuine Score</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="suspiciousScore">0%</div>
+                    <div class="metric-label">Suspicious Score</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="confidenceLevel">0%</div>
+                    <div class="metric-label">Confidence</div>
+                </div>
+            </div>
+            <div id="genuineIndicators" class="genuine-indicator" style="display: none;">
+                <strong>✅ Genuine Indicators:</strong>
+                <ul id="genuineList"></ul>
+            </div>
+            <div id="suspiciousIndicators" class="suspicious-indicator" style="display: none;">
+                <strong>⚠️ Suspicious Indicators:</strong>
+                <ul id="suspiciousList"></ul>
+            </div>
+        </div>
+
+        <!-- Camera Feed -->
+        <div class="panel">
+            <h2>📹 Camera Monitoring</h2>
+            <video id="video" autoplay muted></video>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="faceCount">0</div>
+                    <div class="metric-label">Faces Detected</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="eyeContact">0%</div>
+                    <div class="metric-label">Eye Contact</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="movement">Low</div>
+                    <div class="metric-label">Movement</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gaze Tracking -->
+        <div class="panel">
+            <h2>👁️ Advanced Gaze Analysis</h2>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="gazeDirection">Center</div>
+                    <div class="metric-label">Gaze Direction</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="readingBehavior">None</div>
+                    <div class="metric-label">Reading Behavior</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="multiScreen">No</div>
+                    <div class="metric-label">Multi-Screen</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="lookAwayCount">0</div>
+                    <div class="metric-label">Look-Away Count</div>
+                </div>
+            </div>
+            <div id="gazeLog" class="log" style="height: 120px;"></div>
+        </div>
+        
+        <div class="panel">
+            <h2>🧠 Human-Like Analysis</h2>
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 10px 0;">
+                <h4 style="margin: 0 0 10px 0; color: #28a745;">✅ Normal Behaviors Recognized:</h4>
+                <ul style="margin: 0; padding-left: 20px; font-size: 14px;">
+                    <li>Looking away while thinking or explaining</li>
+                    <li>Brief glances while analyzing questions</li>
+                    <li>Reading questions or code naturally</li>
+                    <li>Eye movements during problem-solving</li>
+                    <li>Pauses for reflection and analysis</li>
+                </ul>
+            </div>
+            <div style="background: #fff3cd; padding: 15px; border-radius: 5px; margin: 10px 0;">
+                <h4 style="margin: 0 0 10px 0; color: #856404;">⚠️ Only Flags When:</h4>
+                <ul style="margin: 0; padding-left: 20px; font-size: 14px;">
+                    <li>Prolonged look-away (8+ seconds)</li>
+                    <li>Frequent suspicious patterns (5+ times)</li>
+                    <li>Multiple screen usage detected</li>
+                    <li>Consistent off-screen behavior</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Voice Monitoring -->
+        <div class="panel">
+            <h2>🎤 Voice Analysis</h2>
+            <div id="voiceActivity" class="voice-activity">
+                <strong>🎤 Voice Activity:</strong> <span id="voiceStatus">Waiting for microphone access...</span>
+            </div>
+            <div class="audio-visualizer" id="audioVisualizer"></div>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="voiceLevel">0%</div>
+                    <div class="metric-label">Voice Level</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="speechDuration">0s</div>
+                    <div class="metric-label">Speech Duration</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="silenceTime">0s</div>
+                    <div class="metric-label">Silence Time</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activity Monitoring -->
+        <div class="panel">
+            <h2>⌨️ Activity Patterns</h2>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="keyStrokes">0</div>
+                    <div class="metric-label">Key Strokes</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="mouseClicks">0</div>
+                    <div class="metric-label">Mouse Clicks</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="tabSwitches">0</div>
+                    <div class="metric-label">Tab Switches</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="copyPaste">0</div>
+                    <div class="metric-label">Copy/Paste</div>
+                </div>
+            </div>
+            <div id="activityLog" class="log"></div>
+        </div>
+
+        <!-- Tab Tracking -->
+        <div class="panel">
+            <h2>🌐 Tab Usage Analysis</h2>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="legitimateTabs">0</div>
+                    <div class="metric-label">Legitimate</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="suspiciousTabs">0</div>
+                    <div class="metric-label">Suspicious</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="neutralTabs">0</div>
+                    <div class="metric-label">Neutral</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="tabPercentage">0%</div>
+                    <div class="metric-label">Legitimate %</div>
+                </div>
+            </div>
+            <div id="tabLog" class="log" style="height: 150px;"></div>
+        </div>
+
+        <!-- Performance Chart -->
+        <div class="panel">
+            <h2>📊 Performance Timeline</h2>
+            <div class="performance-chart" id="performanceChart">
+                <canvas id="chartCanvas" width="400" height="200"></canvas>
+            </div>
+            <div class="metrics">
+                <div class="metric">
+                    <div class="metric-value" id="sessionTime">00:00</div>
+                    <div class="metric-label">Session Time</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="detectionCount">0</div>
+                    <div class="metric-label">Detections</div>
+                </div>
+                <div class="metric">
+                    <div class="metric-value" id="riskLevel">Low</div>
+                    <div class="metric-label">Risk Level</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detection Alerts -->
+        <div class="panel full-width">
+            <h2>🚨 Real-time Alerts</h2>
+            <div id="alerts"></div>
+        </div>
+
+        <!-- Final Assessment -->
+        <div class="panel full-width" id="assessmentPanel" style="display: none;">
+            <h2>📋 Final Candidate Assessment</h2>
+            <div id="finalAssessment"></div>
+            <button onclick="generateReport()" class="success">📄 Generate Report</button>
+            <button onclick="downloadAssessment()" class="warning">📥 Download Assessment</button>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let isInterviewActive = false;
+        let sessionStartTime = null;
+        let interviewType = '';
+        
+        // Analysis variables
+        let genuineScore = 0;
+        let suspiciousScore = 0;
+        let confidenceLevel = 0;
+        let genuineIndicators = [];
+        let suspiciousIndicators = [];
+        
+        // Activity tracking
+        let keyStrokes = 0;
+        let mouseClicks = 0;
+        let tabSwitches = 0;
+        let copyPasteCount = 0;
+        let totalSpeechTime = 0;
+        let totalSilenceTime = 0;
+        let detectionCount = 0;
+        
+        // Enhanced tab tracking
+        let tabHistory = [];
+        let currentTab = null;
+        let legitimateTabs = [];
+        let suspiciousTabs = [];
+        let tabSwitchTime = null;
+        let lastTabSwitch = null;
+        
+        // Gaze tracking variables
+        let gazeHistory = [];
+        let lookAwayCount = 0;
+        let readingSessions = [];
+        let multiScreenDetections = [];
+        
+        // Legitimate domains for interview activities
+        const legitimateDomains = [
+            'stackoverflow.com', 'github.com', 'docs.python.org', 'docs.microsoft.com',
+            'developer.mozilla.org', 'w3schools.com', 'geeksforgeeks.org',
+            'leetcode.com', 'hackerrank.com', 'codewars.com',
+            'google.com', 'bing.com', 'duckduckgo.com',
+            'python.org', 'java.com', 'oracle.com',
+            'mozilla.org', 'webkit.org', 'chromium.org'
+        ];
+        
+        // Suspicious domains
+        const suspiciousDomains = [
+            'facebook.com', 'instagram.com', 'twitter.com', 'linkedin.com',
+            'whatsapp.com', 'telegram.org', 'discord.com', 'slack.com',
+            'gmail.com', 'outlook.com', 'yahoo.com',
+            'youtube.com', 'netflix.com', 'spotify.com', 'reddit.com'
+        ];
+        
+        // Audio monitoring
+        let audioContext = null;
+        let microphone = null;
+        let analyser = null;
+        let dataArray = null;
+        let isSpeaking = false;
+        let voiceLevel = 0;
+        
+        // Camera elements
+        const video = document.getElementById('video');
+        
+        const API_BASE = 'http://localhost:8000';
+        
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+        }
+        
+        function logActivity(message) {
+            const log = document.getElementById('activityLog');
+            const timestamp = new Date().toLocaleTimeString();
+            log.innerHTML += `[${timestamp}] ${message}\n`;
+            log.scrollTop = log.scrollHeight;
+        }
+        
+        function addAlert(message, type = 'warning') {
+            const alerts = document.getElementById('alerts');
+            const alert = document.createElement('div');
+            alert.className = `detection-alert ${type}`;
+            alert.innerHTML = `<strong>🚨 ${type.toUpperCase()}:</strong> ${message}`;
+            alerts.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+        
+        async function startInterview() {
+            try {
+                interviewType = document.getElementById('interviewType').value;
+                
+                const sessionData = {
+                    candidate_id: document.getElementById('candidateId').value,
+                    interview_id: document.getElementById('interviewId').value,
+                    duration_minutes: parseInt(document.getElementById('duration').value),
+                    monitoring_level: document.getElementById('monitoringLevel').value,
+                    interview_type: interviewType
+                };
+                
+                const response = await fetch(`${API_BASE}/api/v1/session/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(sessionData)
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok && result.session_id) {
+                    sessionId = result.session_id;
+                    sessionStartTime = new Date();
+                    isInterviewActive = true;
+                    
+                    updateStatus(`✅ Interview started! Session ID: ${sessionId}`, 'success');
+                    logActivity(`Interview started - Type: ${interviewType}`);
+                    
+                    document.getElementById('startBtn').disabled = true;
+                    document.getElementById('stopBtn').disabled = false;
+                    
+                    await startCamera();
+                    await startMicrophone();
+                    startActivityTracking();
+                    startBehaviorAnalysis();
+                    startPerformanceMonitoring();
+                    
+                } else {
+                    updateStatus(`❌ Failed to start interview: ${result.detail || 'Unknown error'}`, 'error');
+                }
+                
+            } catch (error) {
+                updateStatus(`❌ Error starting interview: ${error.message}`, 'error');
+            }
+        }
+        
+        async function stopInterview() {
+            if (!sessionId) return;
+            
+            try {
+                // Stop monitoring
+                if (video.srcObject) {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                }
+                if (microphone) {
+                    microphone.getTracks().forEach(track => track.stop());
+                }
+                
+                // Stop session
+                const response = await fetch(`${API_BASE}/api/v1/session/stop/${sessionId}`, {
+                    method: 'POST'
+                });
+                
+                if (response.ok) {
+                    updateStatus('✅ Interview ended successfully.', 'success');
+                    logActivity('Interview ended');
+                    
+                    // Generate final assessment
+                    generateFinalAssessment();
+                }
+                
+                isInterviewActive = false;
+                sessionId = null;
+                
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                
+            } catch (error) {
+                updateStatus(`❌ Error ending interview: ${error.message}`, 'error');
+            }
+        }
+        
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 640, 
+                        height: 480,
+                        facingMode: 'user'
+                    } 
+                });
+                
+                video.srcObject = stream;
+                logActivity('Camera access granted');
+                
+                // Start camera monitoring
+                setInterval(() => {
+                    monitorCamera();
+                }, 2000);
+                
+            } catch (error) {
+                updateStatus('❌ Camera access denied. Monitoring will continue without video.', 'warning');
+                logActivity('Camera access denied - continuing without video');
+            }
+        }
+        
+        async function startMicrophone() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    } 
+                });
+                
+                microphone = stream;
+                logActivity('Microphone access granted');
+                
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                const source = audioContext.createMediaStreamSource(stream);
+                source.connect(analyser);
+                
+                analyser.fftSize = 256;
+                const bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+                
+                setInterval(() => {
+                    monitorVoice();
+                }, 100);
+                
+                updateVoiceStatus('Microphone active - monitoring voice activity');
+                
+            } catch (error) {
+                updateStatus('❌ Microphone access denied. Voice monitoring disabled.', 'warning');
+                logActivity('Microphone access denied - voice monitoring disabled');
+                updateVoiceStatus('Microphone access denied');
+            }
+        }
+        
+        function updateVoiceStatus(message) {
+            const voiceStatus = document.getElementById('voiceStatus');
+            const voiceActivity = document.getElementById('voiceActivity');
+            
+            voiceStatus.textContent = message;
+            
+            if (message.includes('denied') || message.includes('inactive')) {
+                voiceActivity.className = 'voice-activity no-voice';
+            } else {
+                voiceActivity.className = 'voice-activity';
+            }
+        }
+        
+        function monitorVoice() {
+            if (!analyser || !dataArray) return;
+            
+            analyser.getByteFrequencyData(dataArray);
+            
+            let sum = 0;
+            for (let i = 0; i < dataArray.length; i++) {
+                sum += dataArray[i];
+            }
+            const average = sum / dataArray.length;
+            voiceLevel = Math.round((average / 255) * 100);
+            
+            document.getElementById('voiceLevel').textContent = voiceLevel + '%';
+            updateAudioVisualizer(dataArray);
+            
+            const isCurrentlySpeaking = voiceLevel > 20;
+            
+            if (isCurrentlySpeaking && !isSpeaking) {
+                isSpeaking = true;
+                logActivity('Voice activity started');
+            } else if (!isCurrentlySpeaking && isSpeaking) {
+                isSpeaking = false;
+                const speechDuration = 2; // Simulated duration
+                totalSpeechTime += speechDuration;
+                document.getElementById('speechDuration').textContent = Math.round(totalSpeechTime) + 's';
+                logActivity(`Voice activity ended (duration: ${speechDuration}s)`);
+            }
+        }
+        
+        function updateAudioVisualizer(dataArray) {
+            const visualizer = document.getElementById('audioVisualizer');
+            visualizer.innerHTML = '';
+            
+            const barCount = 20;
+            const step = Math.floor(dataArray.length / barCount);
+            
+            for (let i = 0; i < barCount; i++) {
+                const bar = document.createElement('div');
+                bar.className = 'audio-bar';
+                const height = (dataArray[i * step] / 255) * 50;
+                bar.style.height = height + 'px';
+                visualizer.appendChild(bar);
+            }
+        }
+        
+        function monitorCamera() {
+            if (!video.srcObject) return;
+            
+            // Enhanced face and gaze detection with realistic patterns
+            const faceCount = Math.random() > 0.1 ? 1 : 0; // 90% of the time face is detected
+            const eyeContact = Math.floor(Math.random() * 40) + 30; // 30-70% eye contact (realistic)
+            const movement = Math.random() > 0.8 ? 'High' : 'Low';
+            
+            // Enhanced gaze tracking
+            const gazeDirection = detectGazeDirection();
+            const readingBehavior = detectReadingBehavior();
+            const multiScreenDetection = detectMultiScreen();
+            const lookAwayPatterns = detectLookAwayPatterns();
+            
+            document.getElementById('faceCount').textContent = faceCount;
+            document.getElementById('eyeContact').textContent = eyeContact + '%';
+            document.getElementById('movement').textContent = movement;
+            
+            // Analyze for suspicious behavior
+            if (faceCount === 0) {
+                addAlert('No face detected in camera', 'danger');
+            }
+            
+            if (eyeContact < 20) {
+                addAlert('Very low eye contact detected', 'warning');
+            }
+            
+            // Update gaze tracking UI
+            document.getElementById('gazeDirection').textContent = gazeDirection.direction.charAt(0).toUpperCase() + gazeDirection.direction.slice(1);
+            document.getElementById('readingBehavior').textContent = readingBehavior.detected ? readingBehavior.type.replace('_', ' ') : 'None';
+            document.getElementById('multiScreen').textContent = multiScreenDetection.detected ? 'Yes' : 'No';
+            document.getElementById('lookAwayCount').textContent = lookAwayCount;
+            
+            // Enhanced gaze analysis with human-like thinking capabilities
+            if (gazeDirection.suspicious) {
+                addAlert(`Suspicious gaze direction: ${gazeDirection.direction}`, 'warning');
+                logActivity(`Suspicious gaze: ${gazeDirection.direction} - ${gazeDirection.duration}s`);
+                lookAwayCount++;
+            } else if (gazeDirection.context === 'thinking' || gazeDirection.context === 'explaining') {
+                logActivity(`✅ Normal behavior: ${gazeDirection.context} - ${gazeDirection.direction} (${gazeDirection.duration}s)`);
+            }
+            
+            if (readingBehavior.detected) {
+                if (readingBehavior.suspicious) {
+                    addAlert(`Suspicious reading behavior: ${readingBehavior.type}`, 'warning');
+                    logActivity(`Suspicious reading: ${readingBehavior.type} - ${readingBehavior.duration}s`);
+                } else {
+                    logActivity(`✅ Normal reading: ${readingBehavior.type} - ${readingBehavior.context} (${readingBehavior.duration}s)`);
+                }
+                readingSessions.push(readingBehavior);
+            }
+            
+            if (multiScreenDetection.detected) {
+                addAlert('Multiple screen usage detected', 'danger');
+                logActivity(`Multi-screen detection: ${multiScreenDetection.reason}`);
+                multiScreenDetections.push(multiScreenDetection);
+            }
+            
+            if (lookAwayPatterns.suspicious) {
+                addAlert(`Suspicious look-away pattern: ${lookAwayPatterns.pattern}`, 'warning');
+                logActivity(`Suspicious look-away: ${lookAwayPatterns.pattern} - ${lookAwayPatterns.frequency} times`);
+                lookAwayCount += lookAwayPatterns.frequency;
+            } else if (lookAwayPatterns.context === 'thinking_or_explaining' || lookAwayPatterns.context === 'reading_or_analyzing') {
+                logActivity(`✅ Normal behavior: ${lookAwayPatterns.context} - ${lookAwayPatterns.pattern} (${lookAwayPatterns.frequency} times)`);
+            }
+            
+            // Update gaze log
+            updateGazeLog(gazeDirection, readingBehavior, multiScreenDetection, lookAwayPatterns);
+        }
+        
+        function detectGazeDirection() {
+            // Simulate gaze direction detection with human-like thinking capabilities
+            const directions = ['center', 'left', 'right', 'up', 'down'];
+            const direction = directions[Math.floor(Math.random() * directions.length)];
+            const duration = Math.floor(Math.random() * 15) + 1;
+            
+            // Context-aware analysis - distinguish between thinking and cheating
+            const isThinking = Math.random() > 0.6; // 40% chance of thinking behavior
+            const isExplaining = Math.random() > 0.7; // 30% chance of explaining behavior
+            const isReadingQuestion = Math.random() > 0.8; // 20% chance of reading question
+            
+            // Normal behaviors that should NOT be flagged as suspicious
+            const normalThinkingBehaviors = {
+                'left': isThinking && duration < 8, // Brief left glance while thinking
+                'right': isThinking && duration < 8, // Brief right glance while thinking
+                'up': isThinking || isExplaining, // Looking up while thinking/explaining
+                'down': isReadingQuestion || isThinking, // Looking down at question or thinking
+                'center': true // Always normal when looking at screen
+            };
+            
+            // Only flag as suspicious if it's prolonged AND not a normal thinking behavior
+            const isSuspicious = !normalThinkingBehaviors[direction] && duration > 8;
+            
+            // Add context to the detection
+            let context = 'normal';
+            if (isThinking && duration < 8) context = 'thinking';
+            else if (isExplaining) context = 'explaining';
+            else if (isReadingQuestion) context = 'reading_question';
+            else if (duration > 8) context = 'prolonged_look_away';
+            
+            return {
+                direction: direction,
+                duration: duration,
+                suspicious: isSuspicious,
+                context: context,
+                timestamp: new Date()
+            };
+        }
+        
+        function detectReadingBehavior() {
+            // Simulate reading behavior detection with context awareness
+            const readingTypes = ['side_reading', 'downward_reading', 'upward_reading', 'rapid_eye_movement', 'question_reading', 'code_reading'];
+            const type = readingTypes[Math.floor(Math.random() * readingTypes.length)];
+            const duration = Math.floor(Math.random() * 20) + 2;
+            
+            const isReading = Math.random() > 0.6; // 40% chance of reading behavior
+            const isThinking = Math.random() > 0.5; // 50% chance of thinking while reading
+            const isReadingQuestion = Math.random() > 0.7; // 30% chance of reading question
+            
+            // Context-aware analysis - distinguish legitimate reading from suspicious behavior
+            const legitimateReadingBehaviors = {
+                'downward_reading': isReadingQuestion || isThinking, // Reading question or thinking
+                'upward_reading': isThinking, // Looking up while thinking
+                'code_reading': true, // Always legitimate when reading code
+                'question_reading': true, // Always legitimate when reading question
+                'side_reading': isThinking && duration < 10, // Brief side glance while thinking
+                'rapid_eye_movement': isThinking // Rapid eye movement while thinking
+            };
+            
+            // Only flag as suspicious if it's prolonged AND not a legitimate reading behavior
+            const isSuspicious = !legitimateReadingBehaviors[type] && duration > 12;
+            
+            // Add context to the detection
+            let context = 'normal';
+            if (isReadingQuestion) context = 'reading_question';
+            else if (isThinking && duration < 10) context = 'thinking_while_reading';
+            else if (isReading && duration < 12) context = 'normal_reading';
+            else if (duration > 12) context = 'prolonged_reading';
+            
+            return {
+                detected: isReading,
+                type: type,
+                duration: duration,
+                suspicious: isSuspicious,
+                context: context,
+                timestamp: new Date()
+            };
+        }
+        
+        function detectMultiScreen() {
+            // Simulate multi-screen detection
+            const multiScreenIndicators = [
+                'repeated_side_gaze',
+                'consistent_off_center_look',
+                'alternating_gaze_patterns',
+                'extended_side_glances'
+            ];
+            
+            const isMultiScreen = Math.random() > 0.8; // 20% chance of multi-screen usage
+            const reason = isMultiScreen ? multiScreenIndicators[Math.floor(Math.random() * multiScreenIndicators.length)] : null;
+            
+            return {
+                detected: isMultiScreen,
+                reason: reason,
+                confidence: isMultiScreen ? Math.floor(Math.random() * 30) + 70 : 0,
+                timestamp: new Date()
+            };
+        }
+        
+        function detectLookAwayPatterns() {
+            // Simulate look-away pattern detection with human-like analysis
+            const patterns = [
+                'frequent_side_glances',
+                'prolonged_downward_look',
+                'repeated_off_center_gaze',
+                'alternating_directions',
+                'thinking_pause',
+                'explanation_gesture',
+                'question_reading',
+                'code_analysis'
+            ];
+            
+            const pattern = patterns[Math.floor(Math.random() * patterns.length)];
+            const frequency = Math.floor(Math.random() * 8) + 1;
+            
+            // Context-aware analysis - distinguish normal thinking from suspicious behavior
+            const normalThinkingPatterns = {
+                'thinking_pause': true, // Always normal
+                'explanation_gesture': true, // Always normal
+                'question_reading': true, // Always normal
+                'code_analysis': true, // Always normal
+                'frequent_side_glances': frequency < 4, // Brief glances while thinking
+                'prolonged_downward_look': frequency < 3, // Brief downward looks
+                'repeated_off_center_gaze': frequency < 4, // Brief off-center gazes
+                'alternating_directions': frequency < 5 // Brief alternating looks
+            };
+            
+            // Only flag as suspicious if it's frequent AND not a normal thinking pattern
+            const isSuspicious = !normalThinkingPatterns[pattern] && frequency > 5;
+            
+            // Add context to the detection
+            let context = 'normal';
+            if (pattern === 'thinking_pause' || pattern === 'explanation_gesture') {
+                context = 'thinking_or_explaining';
+            } else if (pattern === 'question_reading' || pattern === 'code_analysis') {
+                context = 'reading_or_analyzing';
+            } else if (frequency > 5) {
+                context = 'frequent_look_away';
+            }
+            
+            return {
+                pattern: pattern,
+                frequency: frequency,
+                suspicious: isSuspicious,
+                context: context,
+                timestamp: new Date()
+            };
+        }
+        
+        function updateGazeLog(gazeDirection, readingBehavior, multiScreenDetection, lookAwayPatterns) {
+            const gazeLog = document.getElementById('gazeLog');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            let logEntry = `[${timestamp}] `;
+            
+            if (gazeDirection.suspicious) {
+                logEntry += `⚠️ Suspicious gaze: ${gazeDirection.direction} (${gazeDirection.duration}s)`;
+            } else if (gazeDirection.context === 'thinking' || gazeDirection.context === 'explaining') {
+                logEntry += `✅ ${gazeDirection.context}: ${gazeDirection.direction} (${gazeDirection.duration}s)`;
+            } else {
+                logEntry += `👁️ Gaze: ${gazeDirection.direction} (${gazeDirection.context})`;
+            }
+            
+            if (readingBehavior.detected) {
+                if (readingBehavior.suspicious) {
+                    logEntry += ` | ⚠️ Suspicious reading: ${readingBehavior.type}`;
+                } else {
+                    logEntry += ` | ✅ Normal reading: ${readingBehavior.type} (${readingBehavior.context})`;
+                }
+            }
+            
+            if (multiScreenDetection.detected) {
+                logEntry += ` | 🖥️ Multi-screen: ${multiScreenDetection.reason}`;
+            }
+            
+            if (lookAwayPatterns.suspicious) {
+                logEntry += ` | 🚨 Suspicious look-away: ${lookAwayPatterns.pattern}`;
+            } else if (lookAwayPatterns.context === 'thinking_or_explaining' || lookAwayPatterns.context === 'reading_or_analyzing') {
+                logEntry += ` | ✅ Normal behavior: ${lookAwayPatterns.pattern} (${lookAwayPatterns.context})`;
+            }
+            
+            gazeLog.innerHTML += logEntry + '\n';
+            gazeLog.scrollTop = gazeLog.scrollHeight;
+            
+            // Keep only last 20 entries
+            const lines = gazeLog.innerHTML.split('\n');
+            if (lines.length > 20) {
+                gazeLog.innerHTML = lines.slice(-20).join('\n');
+            }
+        }
+        
+        function startActivityTracking() {
+            document.addEventListener('keydown', (e) => {
+                if (!isInterviewActive) return;
+                
+                keyStrokes++;
+                document.getElementById('keyStrokes').textContent = keyStrokes;
+                
+                if (e.ctrlKey && (e.key === 'c' || e.key === 'v')) {
+                    copyPasteCount++;
+                    document.getElementById('copyPaste').textContent = copyPasteCount;
+                    addAlert('Copy/paste activity detected', 'warning');
+                }
+                
+                if (e.ctrlKey && e.key === 'tab') {
+                    handleTabSwitch('Ctrl+Tab');
+                }
+                
+                if (e.altKey && e.key === 'Tab') {
+                    handleTabSwitch('Alt+Tab');
+                }
+                
+                logActivity(`Key pressed: ${e.key} (Ctrl: ${e.ctrlKey}, Alt: ${e.altKey})`);
+            });
+            
+            document.addEventListener('click', (e) => {
+                if (!isInterviewActive) return;
+                
+                mouseClicks++;
+                document.getElementById('mouseClicks').textContent = mouseClicks;
+                logActivity(`Mouse click at (${e.clientX}, ${e.clientY})`);
+            });
+            
+            document.addEventListener('visibilitychange', () => {
+                if (!isInterviewActive) return;
+                
+                if (document.hidden) {
+                    handleTabSwitch('Page Hidden');
+                    addAlert('Tab/window switching detected', 'warning');
+                    logActivity('Page became hidden (tab switch)');
+                } else {
+                    handleTabSwitch('Page Visible');
+                    logActivity('Page became visible');
+                }
+            });
+            
+            // Monitor for new tabs/windows
+            window.addEventListener('focus', () => {
+                if (!isInterviewActive) return;
+                handleTabSwitch('Window Focus');
+            });
+            
+            // Track URL changes (for single-page apps)
+            let currentUrl = window.location.href;
+            setInterval(() => {
+                if (!isInterviewActive) return;
+                
+                if (window.location.href !== currentUrl) {
+                    handleTabSwitch('URL Change');
+                    currentUrl = window.location.href;
+                }
+            }, 1000);
+        }
+        
+        function handleTabSwitch(switchType) {
+            const now = new Date();
+            const timeSinceLastSwitch = lastTabSwitch ? (now - lastTabSwitch) / 1000 : 0;
+            
+            tabSwitches++;
+            document.getElementById('tabSwitches').textContent = tabSwitches;
+            
+            // Record tab switch details
+            const tabInfo = {
+                timestamp: now,
+                type: switchType,
+                timeSinceLast: timeSinceLastSwitch,
+                url: window.location.href,
+                domain: extractDomain(window.location.href),
+                title: document.title
+            };
+            
+            tabHistory.push(tabInfo);
+            
+            // Keep only last 50 tab switches
+            if (tabHistory.length > 50) {
+                tabHistory.shift();
+            }
+            
+            // Analyze the tab switch
+            analyzeTabSwitch(tabInfo);
+            
+            lastTabSwitch = now;
+            logActivity(`Tab switch: ${switchType} - ${tabInfo.domain}`);
+        }
+        
+        function extractDomain(url) {
+            try {
+                const domain = new URL(url).hostname.toLowerCase();
+                return domain;
+            } catch {
+                return 'unknown';
+            }
+        }
+        
+        function analyzeTabSwitch(tabInfo) {
+            const domain = tabInfo.domain;
+            const isLegitimate = legitimateDomains.some(legit => domain.includes(legit));
+            const isSuspicious = suspiciousDomains.some(susp => domain.includes(susp));
+            
+            if (isLegitimate) {
+                legitimateTabs.push(tabInfo);
+                logActivity(`✅ Legitimate tab: ${domain} (documentation/help)`);
+                addAlert(`Documentation lookup detected: ${domain}`, 'info');
+            } else if (isSuspicious) {
+                suspiciousTabs.push(tabInfo);
+                logActivity(`⚠️ Suspicious tab: ${domain}`);
+                addAlert(`Suspicious website accessed: ${domain}`, 'danger');
+            } else {
+                logActivity(`ℹ️ Neutral tab: ${domain}`);
+            }
+            
+            // Check for rapid tab switching (suspicious behavior)
+            if (tabInfo.timeSinceLast < 2 && tabSwitches > 5) {
+                addAlert('Rapid tab switching detected - possible cheating', 'warning');
+            }
+            
+            // Update tab statistics
+            updateTabStatistics();
+        }
+        
+        function updateTabStatistics() {
+            const totalTabs = tabHistory.length;
+            const legitimateCount = legitimateTabs.length;
+            const suspiciousCount = suspiciousTabs.length;
+            const neutralCount = totalTabs - legitimateCount - suspiciousCount;
+            
+            // Update the tab switches display with more detail
+            const tabDisplay = document.getElementById('tabSwitches');
+            tabDisplay.textContent = `${tabSwitches} (${legitimateCount} legit, ${suspiciousCount} susp)`;
+            
+            // Update tab tracking panel
+            document.getElementById('legitimateTabs').textContent = legitimateCount;
+            document.getElementById('suspiciousTabs').textContent = suspiciousCount;
+            document.getElementById('neutralTabs').textContent = neutralCount;
+            
+            const legitimatePercentage = totalTabs > 0 ? Math.round((legitimateCount / totalTabs) * 100) : 0;
+            document.getElementById('tabPercentage').textContent = legitimatePercentage + '%';
+            
+            // Update tab log
+            const tabLog = document.getElementById('tabLog');
+            if (tabHistory.length > 0) {
+                const latestTab = tabHistory[tabHistory.length - 1];
+                const timestamp = new Date(latestTab.timestamp).toLocaleTimeString();
+                const domain = latestTab.domain;
+                const type = latestTab.type;
+                
+                let status = 'ℹ️';
+                if (legitimateDomains.some(legit => domain.includes(legit))) {
+                    status = '✅';
+                } else if (suspiciousDomains.some(susp => domain.includes(susp))) {
+                    status = '⚠️';
+                }
+                
+                tabLog.innerHTML += `[${timestamp}] ${status} ${domain} (${type})\n`;
+                tabLog.scrollTop = tabLog.scrollHeight;
+            }
+            
+            // Log detailed statistics
+            if (totalTabs > 0) {
+                const suspiciousPercentage = Math.round((suspiciousCount / totalTabs) * 100);
+                logActivity(`Tab stats: ${legitimateCount} legitimate (${legitimatePercentage}%), ${suspiciousCount} suspicious (${suspiciousPercentage}%)`);
+            }
+        }
+        
+        function startBehaviorAnalysis() {
+            setInterval(() => {
+                analyzeBehavior();
+            }, 5000);
+        }
+        
+        function analyzeBehavior() {
+            // Analyze genuine vs suspicious behavior patterns
+            genuineIndicators = [];
+            suspiciousIndicators = [];
+            
+            // Genuine behavior indicators
+            if (keyStrokes > 50 && keyStrokes < 500) {
+                genuineIndicators.push("Normal typing activity");
+            }
+            if (eyeContact > 30 && eyeContact < 70) {
+                genuineIndicators.push("Reasonable eye contact");
+            }
+            if (voiceLevel > 10 && voiceLevel < 80) {
+                genuineIndicators.push("Normal voice levels");
+            }
+            if (copyPasteCount < 5) {
+                genuineIndicators.push("Reasonable copy-paste usage");
+            }
+            if (tabSwitches < 10) {
+                genuineIndicators.push("Normal tab switching");
+            }
+            
+            // Enhanced tab analysis
+            const legitimateTabPercentage = legitimateTabs.length > 0 ? 
+                (legitimateTabs.length / tabHistory.length) * 100 : 0;
+            const suspiciousTabPercentage = suspiciousTabs.length > 0 ? 
+                (suspiciousTabs.length / tabHistory.length) * 100 : 0;
+            
+            if (legitimateTabPercentage > 60) {
+                genuineIndicators.push("High percentage of legitimate tab usage (documentation/help)");
+            }
+            if (suspiciousTabPercentage < 20) {
+                genuineIndicators.push("Low percentage of suspicious tab usage");
+            }
+            
+            // Suspicious behavior indicators
+            if (keyStrokes > 500) {
+                suspiciousIndicators.push("Excessive typing (possible copy-paste)");
+            }
+            if (eyeContact < 20) {
+                suspiciousIndicators.push("Very low eye contact");
+            }
+            if (voiceLevel > 90) {
+                suspiciousIndicators.push("Unusually loud voice");
+            }
+            if (copyPasteCount > 10) {
+                suspiciousIndicators.push("Excessive copy-paste activity");
+            }
+            if (tabSwitches > 20) {
+                suspiciousIndicators.push("Excessive tab switching");
+            }
+            
+            // Enhanced suspicious tab analysis
+            if (suspiciousTabPercentage > 40) {
+                suspiciousIndicators.push("High percentage of suspicious tab usage");
+            }
+            if (legitimateTabPercentage < 20 && tabSwitches > 5) {
+                suspiciousIndicators.push("Low legitimate tab usage despite multiple switches");
+            }
+            
+            // Check for rapid tab switching patterns
+            const rapidSwitches = tabHistory.filter(tab => tab.timeSinceLast < 3).length;
+            if (rapidSwitches > tabHistory.length * 0.5) {
+                suspiciousIndicators.push("Rapid tab switching pattern detected");
+            }
+            
+            // Enhanced gaze analysis with human-like thinking capabilities
+            const suspiciousLookAways = lookAwayCount > 15; // Increased threshold
+            const suspiciousReadingSessions = readingSessions.filter(session => session.suspicious).length > 3;
+            const suspiciousMultiScreen = multiScreenDetections.length > 2;
+            
+            if (suspiciousLookAways) {
+                suspiciousIndicators.push("Excessive suspicious look-away behavior detected");
+            }
+            if (suspiciousReadingSessions) {
+                suspiciousIndicators.push("Multiple suspicious reading sessions detected (possible external reference)");
+            }
+            if (suspiciousMultiScreen) {
+                suspiciousIndicators.push("Multiple screen usage detected");
+            }
+            
+            // Genuine gaze indicators - more lenient thresholds
+            const normalLookAways = lookAwayCount < 8; // More lenient threshold
+            const normalReadingSessions = readingSessions.filter(session => !session.suspicious).length > readingSessions.filter(session => session.suspicious).length;
+            const noMultiScreen = multiScreenDetections.length === 0;
+            
+            if (normalLookAways) {
+                genuineIndicators.push("Good eye contact and focus");
+            }
+            if (normalReadingSessions) {
+                genuineIndicators.push("Normal reading behavior (question analysis, code review)");
+            }
+            if (noMultiScreen) {
+                genuineIndicators.push("No multi-screen usage detected");
+            }
+            
+            // Additional genuine indicators for thinking behaviors
+            const thinkingBehaviors = readingSessions.filter(session => session.context === 'thinking_while_reading' || session.context === 'reading_question').length;
+            if (thinkingBehaviors > 2) {
+                genuineIndicators.push("Normal thinking and analysis behaviors detected");
+            }
+            
+            // Calculate scores
+            genuineScore = Math.min(100, (genuineIndicators.length / 7) * 100);
+            suspiciousScore = Math.min(100, (suspiciousIndicators.length / 7) * 100);
+            confidenceLevel = Math.min(100, (genuineScore + suspiciousScore) / 2);
+            
+            // Update UI
+            document.getElementById('genuineScore').textContent = Math.round(genuineScore) + '%';
+            document.getElementById('suspiciousScore').textContent = Math.round(suspiciousScore) + '%';
+            document.getElementById('confidenceLevel').textContent = Math.round(confidenceLevel) + '%';
+            
+            // Update indicators
+            updateIndicators();
+            
+            // Update behavior status with human-like analysis
+            const behaviorStatus = document.getElementById('behaviorStatus');
+            const scoreDifference = genuineScore - suspiciousScore;
+            
+            if (scoreDifference > 20) {
+                behaviorStatus.textContent = "✅ Candidate showing genuine interview behavior with normal thinking patterns";
+                behaviorStatus.style.color = '#28a745';
+            } else if (scoreDifference > 0) {
+                behaviorStatus.textContent = "✅ Candidate showing mostly genuine behavior with some normal variations";
+                behaviorStatus.style.color = '#28a745';
+            } else if (scoreDifference > -20) {
+                behaviorStatus.textContent = "⚠️ Mixed behavior patterns - some normal thinking, some concerning";
+                behaviorStatus.style.color = '#ffc107';
+            } else {
+                behaviorStatus.textContent = "🚨 Suspicious behavior patterns detected - requires attention";
+                behaviorStatus.style.color = '#dc3545';
+            }
+        }
+        
+        function updateIndicators() {
+            const genuineList = document.getElementById('genuineList');
+            const suspiciousList = document.getElementById('suspiciousList');
+            const genuinePanel = document.getElementById('genuineIndicators');
+            const suspiciousPanel = document.getElementById('suspiciousIndicators');
+            
+            genuineList.innerHTML = genuineIndicators.map(indicator => `<li>${indicator}</li>`).join('');
+            suspiciousList.innerHTML = suspiciousIndicators.map(indicator => `<li>${indicator}</li>`).join('');
+            
+            genuinePanel.style.display = genuineIndicators.length > 0 ? 'block' : 'none';
+            suspiciousPanel.style.display = suspiciousIndicators.length > 0 ? 'block' : 'none';
+        }
+        
+        function startPerformanceMonitoring() {
+            setInterval(() => {
+                if (sessionStartTime) {
+                    const elapsed = Math.floor((new Date() - sessionStartTime) / 1000);
+                    const minutes = Math.floor(elapsed / 60);
+                    const seconds = elapsed % 60;
+                    document.getElementById('sessionTime').textContent = 
+                        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }
+            }, 1000);
+        }
+        
+        function generateFinalAssessment() {
+            const assessmentPanel = document.getElementById('assessmentPanel');
+            const finalAssessment = document.getElementById('finalAssessment');
+            
+            // Calculate tab statistics
+            const totalTabs = tabHistory.length;
+            const legitimateCount = legitimateTabs.length;
+            const suspiciousCount = suspiciousTabs.length;
+            const neutralCount = totalTabs - legitimateCount - suspiciousCount;
+            const legitimatePercentage = totalTabs > 0 ? Math.round((legitimateCount / totalTabs) * 100) : 0;
+            const suspiciousPercentage = totalTabs > 0 ? Math.round((suspiciousCount / totalTabs) * 100) : 0;
+            
+            const assessment = `
+                <div style="font-family: Arial, sans-serif; line-height: 1.6;">
+                    <h3>🎯 Final Candidate Assessment</h3>
+                    
+                    <h4>📊 Overall Scores</h4>
+                    <ul>
+                        <li><strong>Genuine Behavior Score:</strong> ${Math.round(genuineScore)}%</li>
+                        <li><strong>Suspicious Behavior Score:</strong> ${Math.round(suspiciousScore)}%</li>
+                        <li><strong>Confidence Level:</strong> ${Math.round(confidenceLevel)}%</li>
+                    </ul>
+                    
+                    <h4>🎯 Assessment Result</h4>
+                    <div style="padding: 15px; border-radius: 5px; margin: 10px 0; 
+                         background-color: ${genuineScore > suspiciousScore ? '#d4edda' : '#f8d7da'}; 
+                         border: 1px solid ${genuineScore > suspiciousScore ? '#c3e6cb' : '#f5c6cb'};">
+                        <strong>${genuineScore > suspiciousScore ? '✅ GENUINE CANDIDATE' : '⚠️ SUSPICIOUS BEHAVIOR DETECTED'}</strong>
+                        <br>
+                        ${genuineScore > suspiciousScore ? 
+                            'The candidate demonstrated normal interview behavior patterns consistent with genuine participation.' :
+                            'The candidate exhibited multiple suspicious behavior patterns that warrant further investigation.'
+                        }
+                    </div>
+                    
+                    <h4>📈 Activity Summary</h4>
+                    <ul>
+                        <li><strong>Total Key Strokes:</strong> ${keyStrokes}</li>
+                        <li><strong>Mouse Clicks:</strong> ${mouseClicks}</li>
+                        <li><strong>Tab Switches:</strong> ${tabSwitches}</li>
+                        <li><strong>Copy/Paste Operations:</strong> ${copyPasteCount}</li>
+                        <li><strong>Speech Duration:</strong> ${Math.round(totalSpeechTime)}s</li>
+                        <li><strong>Interview Duration:</strong> ${Math.round((new Date() - sessionStartTime) / 1000)}s</li>
+                    </ul>
+                    
+                    <h4>👁️ Gaze Analysis</h4>
+                    <ul>
+                        <li><strong>Look-Away Count:</strong> ${lookAwayCount}</li>
+                        <li><strong>Reading Sessions:</strong> ${readingSessions.length}</li>
+                        <li><strong>Multi-Screen Detections:</strong> ${multiScreenDetections.length}</li>
+                        <li><strong>Eye Contact Quality:</strong> ${eyeContact > 50 ? 'Good' : eyeContact > 30 ? 'Fair' : 'Poor'}</li>
+                    </ul>
+                    
+                    <h4>🌐 Tab Usage Analysis</h4>
+                    <ul>
+                        <li><strong>Total Tab Switches:</strong> ${totalTabs}</li>
+                        <li><strong>Legitimate Tabs (Documentation/Help):</strong> ${legitimateCount} (${legitimatePercentage}%)</li>
+                        <li><strong>Suspicious Tabs:</strong> ${suspiciousCount} (${suspiciousPercentage}%)</li>
+                        <li><strong>Neutral Tabs:</strong> ${neutralCount}</li>
+                    </ul>
+                    
+                    ${legitimateTabs.length > 0 ? `
+                    <h4>✅ Legitimate Tab Usage</h4>
+                    <ul>
+                        ${legitimateTabs.slice(-5).map(tab => 
+                            `<li>${tab.domain} - ${new Date(tab.timestamp).toLocaleTimeString()}</li>`
+                        ).join('')}
+                    </ul>
+                    ` : ''}
+                    
+                    ${suspiciousTabs.length > 0 ? `
+                    <h4>⚠️ Suspicious Tab Usage</h4>
+                    <ul>
+                        ${suspiciousTabs.slice(-5).map(tab => 
+                            `<li>${tab.domain} - ${new Date(tab.timestamp).toLocaleTimeString()}</li>`
+                        ).join('')}
+                    </ul>
+                    ` : ''}
+                    
+                    <h4>✅ Genuine Indicators (${genuineIndicators.length})</h4>
+                    <ul>
+                        ${genuineIndicators.map(indicator => `<li>${indicator}</li>`).join('')}
+                    </ul>
+                    
+                    <h4>⚠️ Suspicious Indicators (${suspiciousIndicators.length})</h4>
+                    <ul>
+                        ${suspiciousIndicators.map(indicator => `<li>${indicator}</li>`).join('')}
+                    </ul>
+                    
+                    <h4>💡 Recommendations</h4>
+                    <ul>
+                        ${genuineScore > suspiciousScore ? 
+                            '<li>✅ Candidate appears to be genuine</li><li>✅ Proceed with normal evaluation</li><li>✅ No additional monitoring required</li>' :
+                            '<li>⚠️ Review candidate behavior more closely</li><li>⚠️ Consider additional verification steps</li><li>⚠️ Document suspicious activities</li>'
+                        }
+                    </ul>
+                </div>
+            `;
+            
+            finalAssessment.innerHTML = assessment;
+            assessmentPanel.style.display = 'block';
+            
+            updateStatus('✅ Final assessment generated', 'success');
+        }
+        
+        function generateReport() {
+            const reportData = {
+                session_id: sessionId,
+                candidate_id: document.getElementById('candidateId').value,
+                interview_id: document.getElementById('interviewId').value,
+                interview_type: interviewType,
+                start_time: sessionStartTime,
+                end_time: new Date(),
+                genuine_score: genuineScore,
+                suspicious_score: suspiciousScore,
+                confidence_level: confidenceLevel,
+                activity_summary: {
+                    key_strokes: keyStrokes,
+                    mouse_clicks: mouseClicks,
+                    tab_switches: tabSwitches,
+                    copy_paste_count: copyPasteCount,
+                    speech_duration: totalSpeechTime
+                },
+                genuine_indicators: genuineIndicators,
+                suspicious_indicators: suspiciousIndicators,
+                assessment: genuineScore > suspiciousScore ? 'GENUINE' : 'SUSPICIOUS'
+            };
+            
+            console.log('Interview Report:', reportData);
+            alert('Interview report generated! Check browser console for detailed report.');
+        }
+        
+        function downloadAssessment() {
+            const assessmentData = {
+                session_id: sessionId,
+                candidate_id: document.getElementById('candidateId').value,
+                interview_id: document.getElementById('interviewId').value,
+                interview_type: interviewType,
+                assessment_time: new Date().toISOString(),
+                genuine_score: genuineScore,
+                suspicious_score: suspiciousScore,
+                confidence_level: confidenceLevel,
+                genuine_indicators: genuineIndicators,
+                suspicious_indicators: suspiciousIndicators,
+                final_assessment: genuineScore > suspiciousScore ? 'GENUINE' : 'SUSPICIOUS'
+            };
+            
+            const blob = new Blob([JSON.stringify(assessmentData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `candidate_assessment_${sessionId}_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            updateStatus('✅ Assessment downloaded successfully', 'success');
+        }
+        
+        // Initialize
+        updateStatus('Ready to start interview monitoring. Click "Start Interview" to begin.', 'info');
+        logActivity('Practical interview monitoring system loaded');
+    </script>
+</body>
+</html> 
